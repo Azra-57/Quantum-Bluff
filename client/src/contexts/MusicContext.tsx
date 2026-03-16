@@ -12,9 +12,6 @@ interface MusicContextType {
 
 const MusicContext = createContext<MusicContextType | undefined>(undefined);
 
-// Import pour que le chemin soit correct en dev, build et déploiement (y compris sous base path)
-import musicUrl from '@/assets/music/background-music.mp3';
-
 export const MusicProvider = ({ children }: { children: React.ReactNode }) => {
   const [isPlaying, setIsPlaying] = useState(false);
   const [volume, setVolumeState] = useState(0.3);
@@ -31,9 +28,11 @@ export const MusicProvider = ({ children }: { children: React.ReactNode }) => {
       const audio = new Audio(musicUrl);
       audio.loop = true;
       audio.volume = initialVolume;
+
       audio.addEventListener('error', () => {
-        // Évite les 404 bruyants si le fichier est absent
+        // Évite les erreurs si le fichier audio est absent
       });
+
       audioRef.current = audio;
 
       if (savedPlaying) {
@@ -43,7 +42,7 @@ export const MusicProvider = ({ children }: { children: React.ReactNode }) => {
         setIsPlaying(true);
       }
     } catch {
-      // Ignorer silencieusement si la création de l'Audio échoue
+      // Ignorer silencieusement si la création de l'audio échoue
     }
 
     return () => {
