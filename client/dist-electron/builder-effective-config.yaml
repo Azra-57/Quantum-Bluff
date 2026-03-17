@@ -1,0 +1,28 @@
+directories:
+  output: dist-electron
+  buildResources: build
+appId: com.quantumbluff.app
+productName: Quantum Bluff
+files:
+  - filter:
+      - dist/**/*
+      - electron.cjs
+      - preload.js
+      - src/assets/**/*
+publish:
+  - provider: generic
+    url: https://mai-projet-integrateur.u-strasbg.fr/vmProjetIntegrateurgrp10-0/updates/
+mac:
+  category: public.app-category.games
+  icon: src/assets/logo-personnel.png
+win:
+  icon: src/assets/logo-personnel.png
+  target: nsis
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+linux:
+  icon: src/assets/logo-personnel.png
+  target: AppImage
+electronVersion: 40.8.2
