@@ -4,14 +4,51 @@ import sanitizeHtml from 'sanitize-html'
 import { prisma } from '../config/database.js'
 import { authMiddleware } from '../middleware/auth.middleware.js'
 import { searchUserSchema, friendRequestSchema, updateRequestSchema } from '../validation/friends.validation.js'
+import rateLimit from 'express-rate-limit'
 
 const router = express.Router()
+const friendSearchLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 30,
+  standardHeaders: true,
+  legacyHeaders: false
+})
+
+const friendRequestLimiter = rateLimit({
+  windowMs: 10 * 60 * 1000,
+  max: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Trop de demandes d’amis. Réessaie plus tard.' }
+})
+
+const friendResponseLimiter = rateLimit({
+  windowMs: 5 * 60 * 1000,
+  max: 20,
+  standardHeaders: true,
+  legacyHeaders: false
+})
+
+const friendMessageReadLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 60,
+  standardHeaders: true,
+  legacyHeaders: false
+})
+
+const friendMessageSendLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 30,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Trop de messages envoyés. Réessaie plus tard.' }
+})
 
 router.use(authMiddleware)
 
 // Messages: défini et monté EN PREMIER pour éviter que "messages" soit capté par /:userId
 const messagesRouter = express.Router({ mergeParams: true })
-messagesRouter.get('/', async (req, res) => {
+messagesRouter.get('/', friendMessageReadLimiter, async (req, res) => {
   const userId = String(req.userId ?? '').trim()
   const { friendId } = req.query
   if (!userId) return res.status(401).json({ error: 'Non authentifié' })
@@ -64,7 +101,7 @@ messagesRouter.get('/', async (req, res) => {
     res.status(500).json({ error: 'Erreur serveur', details: process.env.NODE_ENV === 'development' ? msg : undefined })
   }
 })
-messagesRouter.post('/', async (req, res) => {
+messagesRouter.get('/', friendMessageReadLimiter, async (req, res) => {
   const senderId = String(req.userId!)
   const { receiverId, content } = req.body
   if (typeof receiverId !== 'string' || typeof content !== 'string') {
@@ -134,7 +171,7 @@ router.get('/debug/my-friendships', async (req, res) => {
 })
 
 // SEARCH USERS
-router.get('/search', async (req, res) => {
+router.get('/search', friendSearchLimiter, async (req, res) => {
   const parsed = searchUserSchema.safeParse(req.query)
 
   if (!parsed.success) {
@@ -174,7 +211,7 @@ router.get('/search', async (req, res) => {
 })
 
 // SEND FRIEND REQUEST
-router.post('/request', async (req, res) => {
+router.post('/request', friendRequestLimiter, async (req, res) => {
   const senderId = req.userId!
 
   const parsed = friendRequestSchema.safeParse(req.body)
@@ -310,7 +347,7 @@ router.post('/request', async (req, res) => {
 })
 
 // GET RECEIVED FRIEND REQUESTS
-router.get('/requests/:userId', async (req, res) => {
+router.post('/request', friendRequestLimiter, async (req, res) => {
   const { userId } = req.params
 
   if (String(req.userId) !== String(userId)) {
