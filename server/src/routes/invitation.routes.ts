@@ -2,13 +2,35 @@ import express from 'express'
 import type { Server } from 'socket.io'
 import { prisma } from '../config/database.js'
 import { authMiddleware } from '../middleware/auth.middleware.js'
+import rateLimit from 'express-rate-limit'
 
 const router = express.Router()
+const invitationSendLimiter = rateLimit({
+  windowMs: 10 * 60 * 1000,
+  max: 15,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Trop d’invitations envoyées. Réessaie plus tard.' }
+})
+
+const invitationReadLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 60,
+  standardHeaders: true,
+  legacyHeaders: false
+})
+
+const invitationRespondLimiter = rateLimit({
+  windowMs: 5 * 60 * 1000,
+  max: 30,
+  standardHeaders: true,
+  legacyHeaders: false
+})
 
 router.use(authMiddleware)
 
 // POST /api/invitations/send - Envoyer une invitation
-router.post('/send', async (req, res) => {
+router.post('/send', invitationSendLimiter, async (req, res) => {
   const senderId = req.userId!
   const { roomId, receiverId } = req.body as { roomId?: string; receiverId?: string }
 
@@ -61,7 +83,7 @@ router.post('/send', async (req, res) => {
 })
 
 // GET /api/invitations/received - Invitations reçues (en attente)
-router.get('/received', async (req, res) => {
+router.post('/send', invitationSendLimiter, async (req, res) => {
   const userId = req.userId!
 
   try {
@@ -83,7 +105,7 @@ router.get('/received', async (req, res) => {
 })
 
 // POST /api/invitations/:id/accept - Accepter une invitation
-router.post('/:id/accept', async (req, res) => {
+router.post('/:id/accept', invitationRespondLimiter, async (req, res) => {
   const userId = req.userId!
   const { id } = req.params
 
@@ -134,7 +156,7 @@ router.post('/:id/accept', async (req, res) => {
 })
 
 // POST /api/invitations/:id/reject - Refuser une invitation
-router.post('/:id/reject', async (req, res) => {
+router.post('/:id/reject', invitationRespondLimiter, async (req, res) => {
   const userId = req.userId!
   const { id } = req.params
 
