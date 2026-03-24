@@ -139,7 +139,6 @@ export class GameGateway {
         try {
           const { gameId, playerId } = data
 
-          // Désamorcer le timeout de déconnexion si le joueur revient via JOIN_GAME (ex: F5)
           if (socket.userId && this.disconnectionTimeouts.has(socket.userId)) {
             clearTimeout(this.disconnectionTimeouts.get(socket.userId)!)
             this.disconnectionTimeouts.delete(socket.userId)
@@ -167,7 +166,8 @@ export class GameGateway {
           
           const game = await activeGames.get(gameId);
           if (game) {
-            socket.emit('GAME_UPDATE', game.getSanitizedState(playerId))
+            const enrichedState = await this.getEnrichedGameState(game, playerId);
+            socket.emit('GAME_UPDATE', enrichedState)
             console.log(`✅ Joueur ${playerId} a rejoint la partie ${gameId}`)
           } else {
             logSuspiciousAction('GAME_NOT_FOUND', {
@@ -199,7 +199,8 @@ export class GameGateway {
 
           const game = await activeGames.get(gameId)
           if (game) {
-            socket.emit('GAME_UPDATE', game.getSanitizedState())
+            const enrichedState = await this.getEnrichedGameState(game, undefined);
+            socket.emit('GAME_UPDATE', enrichedState)
             console.log(`👁️ Spectateur a rejoint la partie ${gameId}`)
           } else {
             socket.emit('ERROR', {
@@ -314,8 +315,6 @@ export class GameGateway {
             return
           }
 
-          // Action « hors tour » : rejet explicite (équivalent live « out of turn »).
-          // String bet : en ligne chaque RAISE est une action atomique ; pas de relance en deux temps.
           if (game.state.currentTurn !== playerId) {
             logSuspiciousAction('NOT_YOUR_TURN', {
               userId: socket.userId,
@@ -359,7 +358,8 @@ export class GameGateway {
           for (const s of socketsInRoom) {
             const uid = (s as unknown as AuthenticatedSocket).userId
             const isSpectator = !game.getPlayerState(uid ?? '')
-            s.emit('GAME_UPDATE', game.getSanitizedState(isSpectator ? undefined : uid))
+            const enrichedState = await this.getEnrichedGameState(game, isSpectator ? undefined : uid)
+            s.emit('GAME_UPDATE', enrichedState)
           }
 
           if (game.state.phase === 'SHOWDOWN') {
@@ -382,10 +382,10 @@ export class GameGateway {
               const socketsInRoom2 = await this.io.in(gameId).fetchSockets()
               for (const s of socketsInRoom2) {
                 const uid = (s as unknown as AuthenticatedSocket).userId
-                s.emit('GAME_UPDATE', game.getSanitizedState(uid))
+                const enrichedState = await this.getEnrichedGameState(game, uid)
+                s.emit('GAME_UPDATE', enrichedState)
               }
             }
-            // Pas de startTurnTimer en SHOWDOWN (partie terminée pour one-shot, ou countdown pour cash game)
           } else {
             this.startTurnTimer(gameId)
           }
@@ -434,7 +434,8 @@ export class GameGateway {
           const socketsInRoom = await this.io.in(gameId).fetchSockets()
           for (const s of socketsInRoom) {
             const uid = (s as unknown as AuthenticatedSocket).userId
-            s.emit('GAME_UPDATE', game.getSanitizedState(uid))
+            const enrichedState = await this.getEnrichedGameState(game, uid)
+            s.emit('GAME_UPDATE', enrichedState)
           }
         } catch (err) {
           console.error('Erreur CASH_SIT:', err)
@@ -455,9 +456,9 @@ export class GameGateway {
           const socketsInRoom = await this.io.in(gameId).fetchSockets()
           for (const s of socketsInRoom) {
             const uid = (s as unknown as AuthenticatedSocket).userId
-            s.emit('GAME_UPDATE', game.getSanitizedState(uid))
+            const enrichedState = await this.getEnrichedGameState(game, uid)
+            s.emit('GAME_UPDATE', enrichedState)
           }
-          // Si plus aucun joueur : supprimer la partie et remettre la salle en WAITING
           if (game.getOccupiedCount() === 0) {
             await activeGames.delete(gameId)
             await prisma.waitingRoom.update({
@@ -485,7 +486,8 @@ export class GameGateway {
           const socketsInRoom = await this.io.in(gameId).fetchSockets()
           for (const s of socketsInRoom) {
             const uid = (s as unknown as AuthenticatedSocket).userId
-            s.emit('GAME_UPDATE', game.getSanitizedState(uid))
+            const enrichedState = await this.getEnrichedGameState(game, uid)
+            s.emit('GAME_UPDATE', enrichedState)
           }
         } catch (err) {
           console.error('Erreur CASH_REBUY:', err)
@@ -516,7 +518,8 @@ export class GameGateway {
               player.isConnected = true
             }
 
-            socket.emit('GAME_UPDATE', game.getSanitizedState(socket.userId))
+            const enrichedState = await this.getEnrichedGameState(game, socket.userId);
+            socket.emit('GAME_UPDATE', enrichedState)
             this.io.to(gameId).emit('PLAYER_RECONNECTED', {
               playerId: socket.userId,
               gameId
@@ -574,29 +577,29 @@ export class GameGateway {
               const player = game.getPlayerState(userId)
               if (player) {
                 player.isConnected = false
-                // Ne pas set isActive ici quand c'est son tour: handlePlayerAction('FOLD') le fera
 
                 if (game.state.currentTurn === userId) {
                   try {
                     console.log(`[Réseau] Auto-FOLD pour le joueur déconnecté ${userId}`)
-                    game.handlePlayerAction(userId, 'FOLD') // gère avancement turn + award si 1 seul reste
+                    game.handlePlayerAction(userId, 'FOLD') 
                     const socketsInRoom = await this.io.in(gameId).fetchSockets()
                     for (const s of socketsInRoom) {
                       const uid = (s as unknown as AuthenticatedSocket).userId
-                      s.emit('GAME_UPDATE', game.getSanitizedState(uid))
+                      const enrichedState = await this.getEnrichedGameState(game, uid)
+                      s.emit('GAME_UPDATE', enrichedState)
                     }
                     this.startTurnTimer(gameId)
                   } catch (error) {
                     console.error('[Réseau] Erreur auto-fold timeout:', error)
                   }
                 } else {
-                  // Pas son tour : fold manuel (handlePlayerAction exigerait que ce soit son tour)
                   player.isActive = false
                   game.forceFoldForDisconnect(userId)
                   const socketsInRoom = await this.io.in(gameId).fetchSockets()
                   for (const s of socketsInRoom) {
                     const uid = (s as unknown as AuthenticatedSocket).userId
-                    s.emit('GAME_UPDATE', game.getSanitizedState(uid))
+                    const enrichedState = await this.getEnrichedGameState(game, uid)
+                    s.emit('GAME_UPDATE', enrichedState)
                   }
                   if (game.state.phase === 'SHOWDOWN') {
                     this.startTurnTimer(gameId)
@@ -620,13 +623,13 @@ export class GameGateway {
                   })
                 }
               } else if (game instanceof CashGameController) {
-                // Entre les mains : retirer le joueur déconnecté du siège
                 const removed = game.removeDisconnectedPlayer(userId)
                 if (removed) {
                   const socketsInRoom = await this.io.in(gameId).fetchSockets()
                   for (const s of socketsInRoom) {
                     const uid = (s as unknown as AuthenticatedSocket).userId
-                    s.emit('GAME_UPDATE', game.getSanitizedState(uid))
+                    const enrichedState = await this.getEnrichedGameState(game, uid)
+                    s.emit('GAME_UPDATE', enrichedState)
                   }
                   if (game.getOccupiedCount() === 0) {
                     await activeGames.delete(gameId)
@@ -685,6 +688,32 @@ export class GameGateway {
     console.log(`[Stats] Stats multi enregistrées pour la partie ${game.id} (gagnant: ${winnerId})`)
   }
 
+  /**
+   * TÂCHE 1 : Enrichit l'état du jeu avec le solde réel de l'utilisateur (depuis la BDD)
+   */
+  private async getEnrichedGameState(game: any, userId: string | undefined) {
+    const baseState = game.getSanitizedState(userId);
+    
+    if (!userId) {
+      return baseState;
+    }
+
+    try {
+      const user = await prisma.user.findUnique({
+        where: { id: userId },
+        select: { chips: true }
+      });
+
+      if (user) {
+        return { ...baseState, balance: user.chips };
+      }
+    } catch (error) {
+      console.error(`[Gateway] Erreur lors de la récupération du solde pour ${userId}:`, error);
+    }
+
+    return baseState;
+  }
+
   private startTurnTimer(gameId: string) {
     if (this.timers.has(gameId)) {
       clearTimeout(this.timers.get(gameId)!)
@@ -718,7 +747,8 @@ export class GameGateway {
           const socketsInRoom = await this.io.in(gameId).fetchSockets()
           for (const s of socketsInRoom) {
             const uid = (s as unknown as AuthenticatedSocket).userId
-            s.emit('GAME_UPDATE', game.getSanitizedState(uid))
+            const enrichedState = await this.getEnrichedGameState(game, uid)
+            s.emit('GAME_UPDATE', enrichedState)
           }
           if (game.state.currentTurn) {
             this.startTurnTimer(gameId)

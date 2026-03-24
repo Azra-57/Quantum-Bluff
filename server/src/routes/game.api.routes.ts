@@ -70,7 +70,7 @@ router.get('/active/list', async (req, res) => {
   res.json(games);
 });
 
-// POST /api/game/record-result - Enregistrer résultat d'une main (mode bot) et incrémenter les stats
+// POST /api/game/record-result - Enregistrer résultat d'une main (mode bot)
 router.post('/record-result', authMiddleware, async (req, res) => {
   try {
     const userId = (req as express.Request & { userId?: string }).userId;
@@ -83,7 +83,7 @@ router.post('/record-result', authMiddleware, async (req, res) => {
     const chipsWon = chipsDelta > 0 ? chipsDelta : 0;
     const chipsLost = chipsDelta < 0 ? -chipsDelta : 0;
 
-    // 1. Mise à jour des statistiques (Ton code d'origine)
+    // 1. Mise à jour des statistiques
     await prisma.playerStats.upsert({
       where: { playerId: userId },
       create: {
@@ -102,7 +102,7 @@ router.post('/record-result', authMiddleware, async (req, res) => {
       },
     });
 
-    // 2. CORRECTION : Mise à jour du VRAI portefeuille du joueur ! 💰
+    // 2. Mise à jour du portefeuille du joueur
     if (chipsDelta !== 0) {
       await prisma.user.update({
         where: { id: userId },
@@ -116,6 +116,34 @@ router.post('/record-result', authMiddleware, async (req, res) => {
   } catch (error) {
     console.error('Erreur record-result:', error);
     res.status(500).json({ error: 'Erreur serveur' });
+  }
+});
+
+// ==========================================
+// Synchronisation forcée du solde
+// POST /api/game/sync-balance
+// ==========================================
+router.post('/sync-balance', authMiddleware, async (req, res) => {
+  try {
+    // Récupération de l'ID via le middleware auth
+    const userId = (req as express.Request & { userId?: string }).userId;
+    if (!userId) return res.status(401).json({ error: 'Non authentifié' });
+
+    // Récupération de l'utilisateur depuis Prisma
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { chips: true } // On ne récupère que le solde pour être rapide
+    });
+    
+    if (!user) {
+      return res.status(404).json({ error: "Joueur introuvable" });
+    }
+
+    // On renvoie le solde (ton Front s'attend à la variable "balance", donc on map chips -> balance)
+    res.status(200).json({ balance: user.chips });
+  } catch (error) {
+    console.error("❌ Erreur sync-balance:", error);
+    res.status(500).json({ error: "Erreur lors de la synchronisation du solde" });
   }
 });
 
