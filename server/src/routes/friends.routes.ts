@@ -5,6 +5,7 @@ import { authMiddleware } from '../middleware/auth.middleware.js'
 import rateLimit from 'express-rate-limit'
 
 const router = express.Router()
+
 const invitationSendLimiter = rateLimit({
   windowMs: 10 * 60 * 1000,
   max: 15,
@@ -83,7 +84,7 @@ router.post('/send', invitationSendLimiter, async (req, res) => {
 })
 
 // GET /api/invitations/received - Invitations reçues (en attente)
-router.post('/send', invitationSendLimiter, async (req, res) => {
+router.get('/received', invitationReadLimiter, async (req, res) => {
   const userId = req.userId!
 
   try {
