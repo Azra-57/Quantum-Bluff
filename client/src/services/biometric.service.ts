@@ -39,22 +39,26 @@ export const BiometricService = {
   /**
    * Lance le prompt biométrique (Empreinte/FaceID) et récupère le token de session si succès
    */
-  authenticate: async (reason: string): Promise<string | null> => {
+  authenticate: async (reason: string, title: string): Promise<string | null> => {
     try {
       const verified = await NativeBiometric.verifyIdentity({
         reason: reason,
-        title: "Connexion Quantum Bluff",
+        title: title,
       });
 
       if (verified) {
         const credentials = await NativeBiometric.getCredentials({
           server: SERVER_KEY,
         });
-        return credentials.password;
+        return credentials.password; // Le token est retourné
       }
       return null;
-    } catch (error) {
-      console.error("Échec de l'authentification biométrique", error);
+    } catch (error: any) {
+      // Ne pas polluer la console si l'utilisateur a simplement annulé l'opération
+      const userCancelledErrors = ['BIOMETRIC_CANCELLED_BY_USER', 'BIOMETRIC_DISMISSED', 'BIOMETRIC_PIN_FALLBACK_CANCELLED'];
+      if (!userCancelledErrors.includes(error?.code)) {
+        console.error("Échec de l'authentification biométrique", error);
+      }
       return null;
     }
   },

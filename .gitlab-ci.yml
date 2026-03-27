@@ -5,7 +5,7 @@
 
 # Image par défaut
 default:
-  image: node:20
+  image: node:22
 
 # Définition des stages
 stages:
@@ -218,7 +218,7 @@ security:trivy-scan:
 
 security:secret-detection:
   stage: test-security
-  image: node:20
+  image: node:22
   script:
     - echo "🔍 Recherche de secrets exposés..."
     - npx trufflehog --no-update file://. || true
@@ -315,7 +315,7 @@ infra:docker-compose:
 
 docs:markdown-lint:
   stage: lint
-  image: node:20
+  image: node:22
   script:
     - npm install -g markdownlint-cli
     - markdownlint 'Docs/**/*.md' || echo "⚠️ Documentation non vérifiée"

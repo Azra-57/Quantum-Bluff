@@ -25,7 +25,8 @@ export const useBiometric = () => {
     if (!isAvailable) return null;
     
     return await BiometricService.authenticate(
-      t('auth.biometricReason', 'Utilisez la biométrie pour vous connecter de façon sécurisée.')
+      t('auth.biometricReason', 'Utilisez la biométrie pour vous connecter de façon sécurisée.'),
+      t('auth.biometricLogin', 'Connexion biométrique')
     );
   };
 
