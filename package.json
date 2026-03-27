@@ -4,9 +4,12 @@
   "private": true,
   "scripts": {
     "install:all": "npm install && cd server && npm install && cd ../client && npm install --legacy-peer-deps",
-    "start": "npm run install:all && npm run dev",
+    "setup:env": "cp server/.env.production server/.env && cp client/.env.production client/.env",
+    "start": "npm run install:all && npm run setup:env && npm run db:migrate && npm run dev",
     "dev": "concurrently -n \"DB,SERVER,CLIENT\" -c \"blue,magenta,cyan\" \"npm:dev:db\" \"npm:dev:server\" \"npm:dev:client\"",
     "dev:db": "cd database && docker-compose up -d",
+    "db:migrate": "npm run dev:db && echo \"Waiting for DB to be ready...\" && sleep 5 && cd server && npx prisma migrate deploy",
+    "db:reset": "cd database && docker-compose down --volumes",
     "dev:server": "cd server && npm run dev",
     "dev:client": "cd client && npm run dev",
     "test:coverage": "jest --coverage",
