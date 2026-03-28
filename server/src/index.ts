@@ -23,9 +23,12 @@ import blackjackRoutes from './routes/blackjack.routes.js'
 import blackjackMultiRoutes from './routes/blackjackMulti.routes.js'
 import leaderboardRoutes from './routes/leaderboard.routes.js'
 import adminBlackjackRuntimeRoutes from './routes/admin.blackjack.runtime.routes.js'
+import adminRoutes from './routes/admin.routes.js'
+import tournamentRoutes from './routes/tournament.routes.js'
 
 import { GameGateway } from './sockets/game.gateway.js'
 import { socketAuth } from './middleware/socketAuth.middleware.js'
+import { antiCheatMiddleware } from './middleware/antiCheat.middleware.js'
 import { connectDB } from './config/database.js'
 import { recoverBlackjackRuntimeAtBoot } from './blackjack/recovery/blackjackRecovery.service.js'
 
@@ -135,6 +138,7 @@ app.use((req, _res, next) => {
 })
 
 // routes API
+app.use(antiCheatMiddleware)
 app.use('/api', gameRoutes)
 app.use('/api/auth', authRoutes)
 app.use('/api/auth/2fa', twofaRoutes)
@@ -146,6 +150,9 @@ app.use('/api/bot', botApiLimiter, botRoutes)
 app.use('/api/slot', slotApiLimiter, slotRoutes)
 app.use('/api/roulette', rouletteApiLimiter, rouletteRoutes)
 app.use('/api/blackjack', blackjackApiLimiter, blackjackRoutes)
+app.use('/api/admin', adminRoutes)
+app.use('/api/tournaments', tournamentRoutes)
+
 app.use(
   '/api/blackjack-tables',
   blackjackMultiApiLimiter,
