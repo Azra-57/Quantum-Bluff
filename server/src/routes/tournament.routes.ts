@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { prisma } from '../config/database.js';
 import { TournamentService } from '../services/tournament.service.js';
-import { authMiddleware } from '../middleware/auth.middleware.js'; // 👈 On importe la sécurité
+import { authMiddleware } from '../middleware/auth.middleware.js';
 
 const router = Router();
 
@@ -10,7 +10,7 @@ router.get('/', async (req, res) => {
   try {
     const tournaments = await prisma.tournament.findMany({
       where: { 
-        status: { in: ['PENDING', 'ACTIVE'] } // On montre aussi ceux en cours ?
+        status: { in: ['PENDING', 'ACTIVE'] } 
       },
       include: { 
         _count: { select: { players: true } } 
@@ -18,16 +18,16 @@ router.get('/', async (req, res) => {
       orderBy: { startTime: 'asc' }
     });
     res.json(tournaments);
-  } catch (error) {
+  } catch {
     res.status(500).json({ error: "Erreur lors de la récupération des tournois" });
   }
 });
 
-// 2. Créer un tournoi (Utilise le middleware pour identifier l'admin)
-router.post('/create', authMiddleware, async (req: any, res) => {
+// 2. Créer un tournoi
+router.post('/create', authMiddleware, async (req, res) => {
   try {
     const { name, buyIn, maxPlayers, startTime } = req.body;
-    const userId = req.userId; // 👈 Récupéré de façon SÛRE via le token JWT
+    const userId = req.userId as string; // 👈 "as string" rassure TypeScript
 
     if (!name || buyIn === undefined || !maxPlayers || !startTime) {
       return res.status(400).json({ error: "Données manquantes" });
@@ -42,32 +42,35 @@ router.post('/create', authMiddleware, async (req: any, res) => {
     });
     
     res.status(201).json(tournament);
-  } catch (error: any) {
-    res.status(500).json({ error: error.message });
+  } catch (error) {
+    // 👈 La façon propre de lire une erreur en TypeScript strict
+    const msg = error instanceof Error ? error.message : "Erreur serveur";
+    res.status(500).json({ error: msg });
   }
 });
 
-// 3. Rejoindre un tournoi (SÉCURISÉ)
-router.post('/:id/join', authMiddleware, async (req: any, res) => {
+// 3. Rejoindre un tournoi
+router.post('/:id/join', authMiddleware, async (req, res) => {
   try {
     const tournamentId = req.params.id;
-    const userId = req.userId; // 👈 Impossible de tricher sur l'identité ici
+    const userId = req.userId as string;
 
     const registration = await TournamentService.joinTournament(tournamentId, userId);
     res.json({ message: "Inscription réussie !", registration });
-  } catch (error: any) {
-    res.status(400).json({ error: error.message });
+  } catch (error) {
+    const msg = error instanceof Error ? error.message : "Erreur lors de l'inscription";
+    res.status(400).json({ error: msg });
   }
 });
 
 // 4. Lancer le tournoi
 router.post('/:id/start', authMiddleware, async (req, res) => {
   try {
-    // Optionnel : vérifier ici si req.userId est bien le créateur ou un admin
     const result = await TournamentService.startTournament(req.params.id);
     res.json(result);
-  } catch (error: any) {
-    res.status(400).json({ error: error.message });
+  } catch (error) {
+    const msg = error instanceof Error ? error.message : "Erreur lors du lancement";
+    res.status(400).json({ error: msg });
   }
 });
 

@@ -27,12 +27,14 @@ cron.schedule('* * * * *', async () => {
           await TournamentService.startTournament(tournament.id);
           
           console.log(`[CRON] ✅ Tournoi "${tournament.name}" (ID: ${tournament.id}) lancé avec succès !`);
-        } catch (startError: any) {
-          console.error(`[CRON] ❌ Erreur au lancement du tournoi ${tournament.id}:`, startError.message);
+        } catch (startError) {
+          const msg = startError instanceof Error ? startError.message : String(startError);
+          console.error(`[CRON] ❌ Erreur au lancement du tournoi ${tournament.id}:`, msg);
         }
       }
     }
-  } catch (dbError: any) {
-    console.error('[CRON] ❌ Erreur base de données:', dbError.message);
+  } catch (dbError) {
+    const msg = dbError instanceof Error ? dbError.message : String(dbError);
+    console.error('[CRON] ❌ Erreur base de données:', msg);
   }
 });
