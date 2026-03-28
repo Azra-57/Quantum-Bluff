@@ -2,41 +2,35 @@ import { prisma } from '../config/database.js';
 
 export class TournamentService {
   
-  // 1. Créer un nouveau tournoi
   static async createTournament(data: { name: string; buyIn: number; maxPlayers: number; startTime: Date; createdById: string }) {
     return prisma.tournament.create({
       data: {
-        name: data.name,
-        buyIn: data.buyIn,
-        maxPlayers: data.maxPlayers,
-        startTime: data.startTime,
-        createdById: data.createdById,
+        ...data,
         status: 'PENDING',
         prizePool: 0,
       }
     });
   }
 
-  // 2. Rejoindre un tournoi (Gestion du Buy-in)
   static async joinTournament(tournamentId: string, userId: string) {
-    // On vérifie si le tournoi existe et s'il est encore ouvert
-    const tournament = await prisma.tournament.findUnique({
-      where: { id: tournamentId },
-      include: { players: true }
-    });
-
-    if (!tournament) throw new Error("Tournoi introuvable");
-    if (tournament.status !== 'PENDING') throw new Error("Les inscriptions sont fermées");
-    if (tournament.players.length >= tournament.maxPlayers) throw new Error("Le tournoi est complet");
-
-    // On vérifie si le joueur a assez d'argent
-    const user = await prisma.user.findUnique({ where: { id: userId } });
-    if (!user || user.chips < tournament.buyIn) {
-      throw new Error("Fonds insuffisants pour payer le Buy-in");
-    }
-
-    // Transaction : On déduit l'argent, on l'ajoute au Prize Pool, et on inscrit le joueur
     return prisma.$transaction(async (tx) => {
+      // 1. On récupère le tournoi ET on compte les joueurs DANS la transaction
+      const tournament = await tx.tournament.findUnique({
+        where: { id: tournamentId },
+        include: { _count: { select: { players: true } } }
+      });
+
+      if (!tournament) throw new Error("Tournoi introuvable");
+      if (tournament.status !== 'PENDING') throw new Error("Les inscriptions sont fermées");
+      if (tournament._count.players >= tournament.maxPlayers) throw new Error("Le tournoi est complet");
+
+      // 2. On vérifie le solde DANS la transaction
+      const user = await tx.user.findUnique({ where: { id: userId } });
+      if (!user || user.chips < tournament.buyIn) {
+        throw new Error("Fonds insuffisants pour payer le Buy-in");
+      }
+
+      // 3. Update atomique : Déduction + Inscription + Prize Pool
       await tx.user.update({
         where: { id: userId },
         data: { chips: { decrement: tournament.buyIn } }
@@ -47,21 +41,23 @@ export class TournamentService {
         data: { prizePool: { increment: tournament.buyIn } }
       });
 
+      // Remplacement du rootLogger par un console.log classique
+      console.log(`[Tournoi] Joueur ${userId} a rejoint le tournoi ${tournamentId} (Buy-in: ${tournament.buyIn})`);
+
       return tx.tournamentPlayer.create({
         data: { tournamentId, userId }
       });
     });
   }
 
-  // 3. Logique de Bracketing (Générer les tables de 6)
   static async startTournament(tournamentId: string) {
     const tournament = await prisma.tournament.findUnique({
       where: { id: tournamentId },
-      include: { players: { include: { user: true } } }
+      include: { players: { include: { user: { select: { id: true, username: true } } } } }
     });
 
     if (!tournament) throw new Error("Tournoi introuvable");
-    if (tournament.players.length < 2) throw new Error("Pas assez de joueurs pour lancer le tournoi");
+    if (tournament.players.length < 2) throw new Error("Pas assez de joueurs (minimum 2)");
 
     // On passe le tournoi en 'ACTIVE'
     await prisma.tournament.update({
@@ -70,29 +66,32 @@ export class TournamentService {
     });
 
     // --- ALGORITHME DE BRACKETING ---
-    // On mélange les joueurs aléatoirement
-    const shuffledPlayers = tournament.players.sort(() => 0.5 - Math.random());
+    // Mélange de Fisher-Yates (plus robuste)
+    const players = [...tournament.players];
+    for (let i = players.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [players[i], players[j]] = [players[j], players[i]];
+    }
     
     const MAX_PER_TABLE = 6;
-    const tables: Array<any> = [];
+    const tables = [];
 
-    // On découpe la liste des joueurs en groupes de 6 maximum
-    for (let i = 0; i < shuffledPlayers.length; i += MAX_PER_TABLE) {
-      const tablePlayers = shuffledPlayers.slice(i, i + MAX_PER_TABLE);
+    for (let i = 0; i < players.length; i += MAX_PER_TABLE) {
+      const slice = players.slice(i, i + MAX_PER_TABLE);
       tables.push({
-        tableNumber: (i / MAX_PER_TABLE) + 1,
-        players: tablePlayers.map(p => ({ id: p.userId, username: p.user.username }))
+        tableNumber: Math.floor(i / MAX_PER_TABLE) + 1,
+        players: slice.map(p => ({ id: p.userId, username: p.user.username }))
       });
     }
 
-    // Le backend de jeu (websockets) pourra utiliser cet objet 'tables' 
-    // pour créer les vraies instances de jeu en temps réel.
+    // Remplacement du rootLogger par un console.log classique
+    console.log(`[Tournoi] Lancement du tournoi ${tournamentId} avec ${tables.length} tables`);
+
     return {
-      message: "Tournoi démarré avec succès",
       tournamentId,
-      totalPlayers: shuffledPlayers.length,
+      totalPlayers: players.length,
       prizePool: tournament.prizePool,
-      tables: tables // Ex: [{ tableNumber: 1, players: [...] }, { tableNumber: 2, players: [...] }]
+      tables
     };
   }
 }

@@ -8,6 +8,9 @@ import swaggerUi from 'swagger-ui-express'
 import { swaggerSpec } from './config/swagger.config.js'
 import { initCleanupJobs } from './utils/cleanup.job.js';
 
+import './cron/tournament.cron.js';
+import tournamentRoutes from './routes/tournament.routes.js';
+
 import gameRoutes from './routes/game.routes.js'
 import authRoutes from './routes/auth.routes.js'
 import twofaRoutes from './routes/twofa.routes.js'
@@ -24,7 +27,6 @@ import blackjackMultiRoutes from './routes/blackjackMulti.routes.js'
 import leaderboardRoutes from './routes/leaderboard.routes.js'
 import adminBlackjackRuntimeRoutes from './routes/admin.blackjack.runtime.routes.js'
 import adminRoutes from './routes/admin.routes.js'
-import tournamentRoutes from './routes/tournament.routes.js'
 
 import { GameGateway } from './sockets/game.gateway.js'
 import { socketAuth } from './middleware/socketAuth.middleware.js'

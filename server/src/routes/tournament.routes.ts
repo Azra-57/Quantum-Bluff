@@ -1,15 +1,20 @@
 import { Router } from 'express';
 import { prisma } from '../config/database.js';
 import { TournamentService } from '../services/tournament.service.js';
+import { authMiddleware } from '../middleware/auth.middleware.js'; // 👈 On importe la sécurité
 
 const router = Router();
 
-// 1. Lister les tournois disponibles (Lobby)
+// 1. Lister les tournois (Lobby) -> Tout le monde peut voir
 router.get('/', async (req, res) => {
   try {
     const tournaments = await prisma.tournament.findMany({
-      where: { status: 'PENDING' },
-      include: { _count: { select: { players: true } } },
+      where: { 
+        status: { in: ['PENDING', 'ACTIVE'] } // On montre aussi ceux en cours ?
+      },
+      include: { 
+        _count: { select: { players: true } } 
+      },
       orderBy: { startTime: 'asc' }
     });
     res.json(tournaments);
@@ -18,18 +23,22 @@ router.get('/', async (req, res) => {
   }
 });
 
-// 2. Créer un tournoi (Admin / Host)
-router.post('/create', async (req, res) => {
+// 2. Créer un tournoi (Utilise le middleware pour identifier l'admin)
+router.post('/create', authMiddleware, async (req: any, res) => {
   try {
-    // Idéalement, récupérer l'ID via le token de req.user
-    const { name, buyIn, maxPlayers, startTime, userId } = req.body;
-    
-    if (!name || !buyIn || !maxPlayers || !startTime || !userId) {
+    const { name, buyIn, maxPlayers, startTime } = req.body;
+    const userId = req.userId; // 👈 Récupéré de façon SÛRE via le token JWT
+
+    if (!name || buyIn === undefined || !maxPlayers || !startTime) {
       return res.status(400).json({ error: "Données manquantes" });
     }
 
     const tournament = await TournamentService.createTournament({
-      name, buyIn, maxPlayers, startTime: new Date(startTime), createdById: userId
+      name, 
+      buyIn: Number(buyIn), 
+      maxPlayers: Number(maxPlayers), 
+      startTime: new Date(startTime), 
+      createdById: userId
     });
     
     res.status(201).json(tournament);
@@ -38,11 +47,11 @@ router.post('/create', async (req, res) => {
   }
 });
 
-// 3. Rejoindre un tournoi (Payer le Buy-in)
-router.post('/:id/join', async (req, res) => {
+// 3. Rejoindre un tournoi (SÉCURISÉ)
+router.post('/:id/join', authMiddleware, async (req: any, res) => {
   try {
     const tournamentId = req.params.id;
-    const { userId } = req.body; // Dans la vraie vie, pris du middleware auth
+    const userId = req.userId; // 👈 Impossible de tricher sur l'identité ici
 
     const registration = await TournamentService.joinTournament(tournamentId, userId);
     res.json({ message: "Inscription réussie !", registration });
@@ -51,9 +60,10 @@ router.post('/:id/join', async (req, res) => {
   }
 });
 
-// 4. Lancer le tournoi et générer les tables (Le Bracketing)
-router.post('/:id/start', async (req, res) => {
+// 4. Lancer le tournoi
+router.post('/:id/start', authMiddleware, async (req, res) => {
   try {
+    // Optionnel : vérifier ici si req.userId est bien le créateur ou un admin
     const result = await TournamentService.startTournament(req.params.id);
     res.json(result);
   } catch (error: any) {
