@@ -11,6 +11,9 @@ const DEFAULT_BUY_IN = 100
 const COUNTDOWN_SECONDS = 10
 const DEFAULT_SMALL_BLIND = 1
 const DEFAULT_BIG_BLIND = 2
+/** Tour multi : 30 s par défaut, 10 s en mode turbo */
+export const DEFAULT_TURN_TIMEOUT_MS = 30_000
+export const TURBO_TURN_TIMEOUT_MS = 10_000
 
 export interface CashSeat {
   seatIndex: number
@@ -26,6 +29,8 @@ export interface CashGameControllerOptions {
   smallBlind?: number
   bigBlind?: number
   defaultBuyIn?: number
+  /** Durée max d’un tour (ms), ex. turbo = 10_000 */
+  turnTimeoutMs?: number
 }
 
 /** Interface compatible avec GameTable pour activeGames */
@@ -44,6 +49,7 @@ export class CashGameController implements IGameSession {
   private readonly smallBlind: number
   private readonly bigBlind: number
   private readonly defaultBuyIn: number
+  private readonly turnTimeoutMs: number
   private seats: CashSeat[]
   private buttonSeatIndex: number
   private gameTable: GameTable | null = null
@@ -51,8 +57,14 @@ export class CashGameController implements IGameSession {
   private countdownTimer: ReturnType<typeof setTimeout> | null = null
   private handNumber: number = 0
   private onCountdownDone?: () => void
+  private runtimePhase:
+    | 'HAND_IN_PROGRESS'
+    | 'NEXT_HAND_COUNTDOWN'
+    | 'WAITING_PLAYERS' = 'WAITING_PLAYERS'
   /** Spectateurs qui veulent rejoindre à la prochaine manche */
   private spectatorRejoinQueue: Set<string> = new Set()
+  private readonly debugRuntimeLogsEnabled: boolean =
+    process.env.POKER_RUNTIME_DEBUG_LOGS === '1'
 
   constructor(options: CashGameControllerOptions) {
     this.id = options.id
@@ -61,6 +73,10 @@ export class CashGameController implements IGameSession {
     this.smallBlind = options.smallBlind ?? DEFAULT_SMALL_BLIND
     this.bigBlind = options.bigBlind ?? DEFAULT_BIG_BLIND
     this.defaultBuyIn = options.defaultBuyIn ?? DEFAULT_BUY_IN
+    this.turnTimeoutMs =
+      typeof options.turnTimeoutMs === 'number' && options.turnTimeoutMs >= 3000 && options.turnTimeoutMs <= 120_000
+        ? options.turnTimeoutMs
+        : DEFAULT_TURN_TIMEOUT_MS
     this.seats = Array.from({ length: this.maxSeats }, (_, i) => ({
       seatIndex: i,
       userId: null,
@@ -85,6 +101,42 @@ export class CashGameController implements IGameSession {
 
   setOnCountdownDone(cb: () => void): void {
     this.onCountdownDone = cb
+  }
+
+  private logRuntimeEvent(event: 'HAND_START' | 'PLAYER_ACTION' | 'STREET_ADVANCE' | 'HAND_END', extra?: Record<string, unknown>): void {
+    if (!this.debugRuntimeLogsEnabled || !this.gameTable) return
+    const state = this.gameTable.state
+    const dealer = state.players.find((p) => p.isDealer)
+    const smallBlind = state.players.find((p) => p.role === 'SMALL_BLIND')
+    const bigBlind = state.players.find((p) => p.role === 'BIG_BLIND')
+    const foldedPlayerIds = state.players.filter((p) => !p.isActive).map((p) => p.id)
+    const showdownEligiblePlayerIds = state.players
+      .filter((p) => p.isActive && (state.handParticipantIds ?? []).includes(p.id))
+      .map((p) => p.id)
+
+    console.log(
+      '[POKER_RUNTIME_DEBUG]',
+      JSON.stringify({
+        event,
+        gameId: this.id,
+        handId: state.handId,
+        phase: state.phase,
+        handRuntimePhase: state.handRuntimePhase,
+        dealerId: dealer?.id ?? null,
+        smallBlindId: smallBlind?.id ?? null,
+        bigBlindId: bigBlind?.id ?? null,
+        currentTurn: state.currentTurn ?? null,
+        handParticipantIds: state.handParticipantIds ?? [],
+        foldedPlayerIds,
+        showdownEligiblePlayerIds,
+        handEndReason: state.handEndReason ?? null,
+        ...extra,
+      })
+    )
+  }
+
+  getTurnTimeoutMs(): number {
+    return this.turnTimeoutMs
   }
 
   getOccupiedSeats(): CashSeat[] {
@@ -152,6 +204,7 @@ export class CashGameController implements IGameSession {
     if (occupied.length < 2) {
       this.countdownEndsAt = null
       this.gameTable = null
+      this.runtimePhase = 'WAITING_PLAYERS'
       return
     }
 
@@ -162,6 +215,8 @@ export class CashGameController implements IGameSession {
     })
     this.gameTable.startHand()
     this.handNumber++
+    this.runtimePhase = 'HAND_IN_PROGRESS'
+    this.logRuntimeEvent('HAND_START')
   }
 
   /** Appelé après le showdown: synchronise les jetons, supprime les éliminés, déclenche le countdown */
@@ -200,13 +255,17 @@ export class CashGameController implements IGameSession {
 
     this.gameTable = null
     this.countdownEndsAt = Date.now() + COUNTDOWN_SECONDS * 1000
+    this.runtimePhase = 'NEXT_HAND_COUNTDOWN'
 
     if (this.countdownTimer) clearTimeout(this.countdownTimer)
-    this.countdownTimer = setTimeout(() => {
+    const t = setTimeout(() => {
       this.countdownTimer = null
       this.countdownEndsAt = null
+      this.runtimePhase = 'WAITING_PLAYERS'
       this.onCountdownDone?.()
     }, COUNTDOWN_SECONDS * 1000)
+    ;(t as NodeJS.Timeout).unref?.()
+    this.countdownTimer = t
   }
 
   /** S'asseoir à un siège (entre les mains uniquement) */
@@ -278,6 +337,7 @@ export class CashGameController implements IGameSession {
       })),
       currentTurn: '',
       phase: this.countdownEndsAt ? 'WAITING' : 'WAITING',
+      handRuntimePhase: this.runtimePhase === 'NEXT_HAND_COUNTDOWN' ? 'NEXT_HAND_COUNTDOWN' : undefined,
       cashCountdownEndsAt: this.countdownEndsAt ?? undefined,
       cashSeats: this.seats
     }
@@ -287,15 +347,32 @@ export class CashGameController implements IGameSession {
     const base = this.gameTable
       ? { ...this.gameTable.getSanitizedState(requestingPlayerId), cashCountdownEndsAt: undefined, cashSeats: this.seats }
       : { ...this.state, phase: this.countdownEndsAt ? 'WAITING' : 'WAITING' as const }
+    const turnTimeLimitSec = Math.round(this.turnTimeoutMs / 1000)
     return {
       ...base,
+      turnTimeLimitSec,
       spectatorRejoinQueue: Array.from(this.spectatorRejoinQueue)
     }
   }
 
   handlePlayerAction(playerId: string, action: 'FOLD' | 'CALL' | 'RAISE' | 'CHECK', amount?: number): void {
     if (!this.gameTable) throw new Error('Aucune main en cours')
+    const phaseBefore = this.gameTable.state.phase
     this.gameTable.handlePlayerAction(playerId, action, amount)
+    this.logRuntimeEvent('PLAYER_ACTION', {
+      playerId,
+      action,
+      amount: amount ?? null,
+    })
+    if (this.gameTable.state.phase !== phaseBefore) {
+      this.logRuntimeEvent('STREET_ADVANCE', {
+        from: phaseBefore,
+        to: this.gameTable.state.phase,
+      })
+    }
+    if (this.gameTable.state.phase === 'SHOWDOWN') {
+      this.logRuntimeEvent('HAND_END')
+    }
   }
 
   getPlayerState(playerId: string): Player | undefined {

@@ -27,8 +27,10 @@ model User {
   /// 1–10 : index de la question secrète (récupération mot de passe)
   secretQuestionId  Int?
   secretAnswerHash  String?
-  chips     Int      @default(1000)
-  level     Int      @default(1)
+  chips       Int      @default(1000)
+  level       Int      @default(1)
+  /// XP total (cumulative). Le niveau est recalculé à partir de cette valeur.
+  experience  Int      @default(0)
   totpSecret String? // 2FA TOTP secret (optionnel)
 
   stats     UserStats?
@@ -56,12 +58,22 @@ model User {
   gameActions   GameAction[]    // Actions effectuées par le joueur
   gameWins      GameResult[]    // Parties gagnées par le joueur
   playerStats   PlayerStats?    // Statistiques du joueur (relation 1-1)
+  casinoStats   CasinoStats?
+  userBadges    UserBadge[]
+  walletLedgerEntries WalletLedgerEntry[]
+
+  blackjackHostedRooms BlackjackRoom[] @relation("BlackjackRoomHost")
+  blackjackRoomSeats   BlackjackRoomSeat[]
+  sentBlackjackInvitations     BlackjackRoomInvitation[] @relation("BjRoomInviteSender")
+  receivedBlackjackInvitations BlackjackRoomInvitation[] @relation("BjRoomInviteReceiver")
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   @@index([username])
   @@index([email])
   @@index([createdAt])
+  @@index([chips])
+  @@index([experience])
 }
 
 model UserStats {
@@ -157,6 +169,8 @@ model WaitingRoom {
   smallBlind   Int?           // Small blind (optionnel, défaut serveur)
   bigBlind     Int?           // Big blind / relance minimale
   minBalance   Int?           // Solde minimal pour rejoindre
+  /** Mode turbo : tour de jeu limité à 10 s (sinon 30 s) */
+  turbo        Boolean        @default(false)
   createdAt    DateTime       @default(now())
   updatedAt    DateTime       @updatedAt
 
@@ -297,4 +311,142 @@ enum RoomStatus {
   WAITING
   STARTING
   IN_GAME
+}
+
+enum BlackjackRoomStatus {
+  WAITING
+  PLAYING
+}
+
+/// Salle blackjack multijoueur (hors waiting room poker).
+model BlackjackRoom {
+  id         String              @id @default(uuid())
+  name       String
+  hostId     String
+  maxSeats   Int                 @default(5)
+  visibility RoomVisibility      @default(PUBLIC)
+  status     BlackjackRoomStatus @default(WAITING)
+  gameId     String?
+  minBet     Int                 @default(10)
+  createdAt  DateTime            @default(now())
+  updatedAt  DateTime            @updatedAt
+
+  host  User                  @relation("BlackjackRoomHost", fields: [hostId], references: [id])
+  seats BlackjackRoomSeat[]
+  invitations BlackjackRoomInvitation[]
+  snapshot BlackjackRoomSnapshot?
+
+  @@index([hostId])
+  @@index([status])
+  @@map("blackjack_rooms")
+}
+
+/// Snapshot runtime JSON d'une table blackjack pour recovery après restart.
+model BlackjackRoomSnapshot {
+  id        String   @id @default(uuid())
+  roomId    String   @unique
+  snapshot  Json
+  version   Int      @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  room BlackjackRoom @relation(fields: [roomId], references: [id], onDelete: Cascade)
+
+  @@index([updatedAt])
+  @@map("blackjack_room_snapshots")
+}
+
+model BlackjackRoomSeat {
+  id       String   @id @default(uuid())
+  roomId   String
+  userId   String
+  position Int
+  isReady  Boolean  @default(false)
+  joinedAt DateTime @default(now())
+
+  room BlackjackRoom @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  user User          @relation(fields: [userId], references: [id])
+
+  @@unique([roomId, userId])
+  @@unique([roomId, position])
+  @@map("blackjack_room_seats")
+}
+
+/// Invitation à une table blackjack multijoueur (distincte des invitations poker / WaitingRoom).
+model BlackjackRoomInvitation {
+  id              String           @id @default(uuid())
+  blackjackRoomId String
+  senderId        String
+  receiverId      String
+  status          InvitationStatus @default(PENDING)
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+
+  room     BlackjackRoom @relation(fields: [blackjackRoomId], references: [id], onDelete: Cascade)
+  sender   User          @relation("BjRoomInviteSender", fields: [senderId], references: [id])
+  receiver User          @relation("BjRoomInviteReceiver", fields: [receiverId], references: [id])
+
+  @@unique([blackjackRoomId, receiverId])
+  @@index([receiverId, status])
+  @@map("blackjack_room_invitations")
+}
+
+/// Stats agrégées slot / roulette / blackjack (leaderboard casino).
+model CasinoStats {
+  id                   String   @id @default(uuid())
+  userId               String   @unique
+  slotSpins            Int      @default(0)
+  rouletteSpins      Int      @default(0)
+  blackjackHandsPlayed Int      @default(0)
+  slotBiggestWin       Int      @default(0)
+  rouletteBiggestWin   Int      @default(0)
+  blackjackBiggestWin  Int      @default(0)
+  updatedAt            DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([slotBiggestWin])
+  @@index([rouletteBiggestWin])
+  @@index([blackjackBiggestWin])
+  @@map("casino_stats")
+}
+
+/// Badges débloqués (catalogue défini en code, seuil par niveau).
+model UserBadge {
+  id         String   @id @default(uuid())
+  userId     String
+  badgeId    String
+  unlockedAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, badgeId])
+  @@index([userId])
+  @@map("user_badges")
+}
+
+model WalletLedgerEntry {
+  id                 String   @id @default(uuid())
+  roundId            String
+  actionId           String
+  userId             String
+  gameType           String
+  reason             String
+  amount             Int
+  balanceBefore      Int
+  balanceAfter       Int
+  settlementState    String   @default("SETTLED")
+  engineVersion      String
+  rulesVersion       String
+  payoutTableVersion String
+  rngVersion         String
+  integrityHash      String
+  createdAt          DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([actionId, userId, reason])
+  @@index([roundId])
+  @@index([userId, createdAt])
+  @@map("wallet_ledger_entries")
 }

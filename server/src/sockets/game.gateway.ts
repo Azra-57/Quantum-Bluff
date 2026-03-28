@@ -1,5 +1,7 @@
 import { Server, Socket } from 'socket.io'
 import { activeGames } from '../shared/activeGames.js'
+import { activeBlackjackGames } from '../shared/activeBlackjackGames.js'
+import { blackjackStateStore } from '../shared/blackjackStateStore.js'
 import jwt from 'jsonwebtoken'
 import { logSuspiciousAction } from '../utils/securityLogger.js'
 import { AntiCheatMonitor } from '../utils/antiCheat.js'
@@ -7,6 +9,15 @@ import { prisma } from '../config/database.js'
 import type { GameTable } from '../logic/GameTable.js'
 import { CashGameController } from '../logic/CashGameController.js'
 import { intChips } from '../utils/chips.js'
+import {
+  awardXpInTransaction,
+  XP_POKER_SHOWDOWN_LOSS,
+  XP_POKER_SHOWDOWN_WIN,
+} from '../logic/gamification.js'
+import { assessBlackjackRuntimeReadiness } from '../blackjack/services/blackjackRuntimeHealth.service.js'
+import { applyPokerAction } from '../poker/services/pokerActionOrchestrator.service.js'
+import { rootLogger } from '../observability/logger.js'
+import { metrics as promMetrics } from '../observability/metrics.js'
 
 interface AuthenticatedSocket extends Socket {
   userId?: string
@@ -16,6 +27,8 @@ interface AuthenticatedSocket extends Socket {
 export class GameGateway {
   private io: Server
   private timers: Map<string, NodeJS.Timeout> = new Map()
+  /** Invalide les timers / callbacks obsolètes quand resetTimer/startTurnTimer se chevauchent (async gap). */
+  private turnTimerEpoch: Map<string, number> = new Map()
   private socketToUser: Map<string, string> = new Map()
   private userToSocket: Map<string, string> = new Map()
   private antiCheat = new AntiCheatMonitor(8, 3000)
@@ -25,6 +38,7 @@ export class GameGateway {
     this.io = io
     this.setupMiddleware()
     this.setupHandlers()
+    this.setupBlackjackStoreSubscription()
   }
 
   public notifyUser(userId: string, event: string, payload: unknown) {
@@ -38,7 +52,7 @@ export class GameGateway {
       const token = authToken || (typeof headerAuth === 'string' ? headerAuth.split(' ')[1] : undefined)
 
       if (!token) {
-        console.log('❌ Socket: token manquant')
+        rootLogger.warn({ msg: 'socket_auth_missing_token', socketId: socket.id })
         logSuspiciousAction('MISSING_TOKEN', {
           socketId: socket.id,
           details: 'Connexion socket sans token'
@@ -53,11 +67,11 @@ export class GameGateway {
         ) as { userId: string }
 
         socket.userId = decoded.userId
-        console.log('✅ Socket authentifié:', socket.userId)
+        rootLogger.debug({ msg: 'socket_auth_ok', userId: socket.userId, socketId: socket.id })
         next()
       } catch (err) {
         const msg = err instanceof Error ? err.message : 'Token invalide'
-        console.log('❌ Socket token invalide:', msg)
+        rootLogger.warn({ msg: 'socket_auth_invalid_token', socketId: socket.id, detail: msg })
         logSuspiciousAction('INVALID_TOKEN', {
           socketId: socket.id,
           details: 'Token socket invalide'
@@ -70,13 +84,23 @@ export class GameGateway {
   private setupHandlers() {
     this.io.on('connection', (socket: AuthenticatedSocket) => {
       const clientsCount = (this.io as unknown as { engine: { clientsCount: number } }).engine.clientsCount
-      console.log(`[Monitoring Réseau] 🌐 Nouvelle connexion socket: ${socket.id} (User: ${socket.userId}). Total simultanées: ${clientsCount}`)
+      promMetrics.incSocketEvent('connection')
+      rootLogger.debug({
+        msg: 'socket_client_connected',
+        socketId: socket.id,
+        userId: socket.userId,
+        clientsCount,
+      })
 
       if (socket.userId) {
         this.socketToUser.set(socket.id, socket.userId)
         this.userToSocket.set(socket.userId, socket.id)
         socket.join(`user:${socket.userId}`)
-        console.log(`🔐 ${socket.userId} joined room user:${socket.userId}`)
+        rootLogger.debug({
+          msg: 'socket_user_room_joined',
+          userId: socket.userId,
+          socketId: socket.id,
+        })
       }
 
       socket.on('JOIN_USER_ROOM', ({ userId }: { userId?: string }) => {
@@ -134,6 +158,69 @@ export class GameGateway {
           console.error('Erreur invite-to-room:', err)
         }
       })
+
+      socket.on(
+        'invite-to-blackjack-room',
+        async (data: { blackjackRoomId: string; invitedUserId: string; inviterId: string }) => {
+          const { blackjackRoomId, invitedUserId, inviterId } = data
+          if (!blackjackRoomId || !invitedUserId || !inviterId) return
+          if (socket.userId !== inviterId) return
+          if (invitedUserId === inviterId) return
+
+          try {
+            const room = await prisma.blackjackRoom.findUnique({
+              where: { id: blackjackRoomId },
+              include: { seats: true },
+            })
+            if (!room || room.status !== 'WAITING' || room.hostId !== inviterId) return
+
+            const friendship = await prisma.friendship.findFirst({
+              where: {
+                OR: [
+                  { user1Id: inviterId, user2Id: invitedUserId },
+                  { user1Id: invitedUserId, user2Id: inviterId },
+                ],
+              },
+            })
+            if (!friendship) return
+
+            if (room.seats.some((s) => s.userId === invitedUserId)) return
+            if (room.seats.length >= room.maxSeats) return
+
+            const invitation = await prisma.blackjackRoomInvitation.upsert({
+              where: {
+                blackjackRoomId_receiverId: {
+                  blackjackRoomId,
+                  receiverId: invitedUserId,
+                },
+              },
+              create: {
+                blackjackRoomId,
+                senderId: inviterId,
+                receiverId: invitedUserId,
+                status: 'PENDING',
+              },
+              update: { status: 'PENDING', senderId: inviterId },
+            })
+
+            const sender = await prisma.user.findUnique({
+              where: { id: inviterId },
+              select: { username: true },
+            })
+
+            this.io.to(`user:${invitedUserId}`).emit('GAME_INVITATION_RECEIVED', {
+              invitationId: invitation.id,
+              roomId: blackjackRoomId,
+              roomName: room.name,
+              sender: { id: inviterId, username: sender?.username ?? 'Joueur' },
+              game: 'blackjack',
+            })
+            console.log(`📨 Invitation blackjack: ${inviterId} → ${invitedUserId} (${blackjackRoomId})`)
+          } catch (err) {
+            console.error('Erreur invite-to-blackjack-room:', err)
+          }
+        }
+      )
 
       socket.on('JOIN_GAME', async (data: { gameId: string; playerId: string }) => {
         try {
@@ -216,6 +303,65 @@ export class GameGateway {
         }
       })
 
+      socket.on('JOIN_BLACKJACK_TABLE', (data: { gameId?: string }) => {
+        void (async () => {
+          try {
+          const gameId = data?.gameId
+          if (!gameId || !socket.userId) return
+
+          const room = await prisma.blackjackRoom.findFirst({
+            where: { gameId },
+            select: { id: true, status: true, gameId: true },
+          })
+          const runtimeState = await blackjackStateStore.getTable(gameId)
+          const runtimeAssessment = assessBlackjackRuntimeReadiness({
+            requestedGameId: gameId,
+            room,
+            runtimeState,
+            snapshot: {
+              exists: false,
+            },
+          })
+          if (!runtimeAssessment.canServeState) {
+            socket.emit('ERROR', {
+              code: runtimeAssessment.status,
+              message: runtimeAssessment.reason ?? 'Table indisponible',
+            })
+            return
+          }
+
+          socket.join(gameId)
+          socket.join(`blackjack:${gameId}`)
+          socket.gameId = gameId
+          const table = activeBlackjackGames.getSync(gameId)
+          if (table) {
+            socket.emit('BLACKJACK_TABLE_UPDATE', {
+              gameId,
+              state: table.toPublicState(socket.userId),
+            })
+            console.log(`🃏 Socket ${socket.id} joined blackjack table ${gameId}`)
+          } else {
+            const stored = await blackjackStateStore.getTable(gameId)
+            const storedPublicState = stored?.runtime?.publicState
+            if (storedPublicState && typeof storedPublicState === 'object') {
+              socket.emit('BLACKJACK_TABLE_UPDATE', {
+                gameId,
+                state: storedPublicState,
+              })
+              console.log(`🃏 Socket ${socket.id} joined blackjack table ${gameId} (store hydrate)`)
+            } else {
+              socket.emit('ERROR', {
+                code: 'GAME_NOT_FOUND',
+                message: 'Table blackjack introuvable',
+              })
+            }
+          }
+          } catch (err) {
+            console.error('Erreur JOIN_BLACKJACK_TABLE:', err)
+          }
+        })()
+      })
+
       socket.on('SPECTATOR_QUEUE_JOIN', async (data: { gameId: string }) => {
         try {
           const { gameId } = data
@@ -247,6 +393,9 @@ export class GameGateway {
         playerId: string; 
         action: 'FOLD' | 'CALL' | 'RAISE' | 'CHECK'; 
         amount?: number;
+        actionId?: string;
+        handId?: string;
+        expectedStreet?: string;
       }) => {
         const startActionTime = Date.now()
         try {
@@ -314,63 +463,55 @@ export class GameGateway {
             return
           }
 
-          // Action « hors tour » : rejet explicite (équivalent live « out of turn »).
-          // String bet : en ligne chaque RAISE est une action atomique ; pas de relance en deux temps.
-          if (game.state.currentTurn !== playerId) {
-            logSuspiciousAction('NOT_YOUR_TURN', {
-              userId: socket.userId,
-              socketId: socket.id,
-              gameId,
-              action,
-              details: {
-                currentTurn: game.state.currentTurn,
-                providedPlayerId: playerId
-              }
-            })
-
-            socket.emit('ERROR', {
-              code: 'NOT_YOUR_TURN',
-              message: 'Ce n\'est pas votre tour'
-            })
-            return
-          }
-
-          const minRaise = 'getMinRaise' in game && typeof game.getMinRaise === 'function' ? game.getMinRaise() : (game instanceof CashGameController ? 2 : 20)
-          if (action === 'RAISE' && (!amount || amount < minRaise)) {
-            logSuspiciousAction('INVALID_RAISE', {
-              userId: socket.userId,
-              socketId: socket.id,
-              gameId,
-              action,
-              details: { amount }
-            })
-
-            socket.emit('ERROR', {
-              code: 'INVALID_RAISE',
-              message: `La relance minimum est de ${minRaise}`
-            })
-            return
-          }
-
-          game.handlePlayerAction(playerId, action, amount)
+          await applyPokerAction({
+            gameId,
+            playerId,
+            actionType: action,
+            amount,
+            actionId: data.actionId,
+            handId: data.handId,
+            expectedStreet: data.expectedStreet,
+          })
 
           this.resetTimer(gameId)
+          const freshGame = await activeGames.get(gameId)
+          if (!freshGame) {
+            socket.emit('ERROR', {
+              code: 'GAME_NOT_FOUND',
+              message: 'Partie introuvable',
+            })
+            return
+          }
           const socketsInRoom = await this.io.in(gameId).fetchSockets()
           for (const s of socketsInRoom) {
             const uid = (s as unknown as AuthenticatedSocket).userId
-            const isSpectator = !game.getPlayerState(uid ?? '')
-            s.emit('GAME_UPDATE', game.getSanitizedState(isSpectator ? undefined : uid))
+            const isSpectator = !freshGame.getPlayerState(uid ?? '')
+            const snapshot = freshGame.getSanitizedState(isSpectator ? undefined : uid)
+            s.emit('GAME_UPDATE', snapshot)
+            s.emit('GAME_STATE_UPDATED', snapshot)
           }
+          this.io.to(gameId).emit('HAND_STATE_CHANGED', {
+            gameId,
+            phase: freshGame.state.phase,
+            handRuntimePhase: freshGame.state.handRuntimePhase,
+            handEndReason: freshGame.state.handEndReason,
+            handId: freshGame.state.handId,
+          })
 
-          if (game.state.phase === 'SHOWDOWN') {
-            const innerGame = game instanceof CashGameController ? game.getGameTable() : game
-            if (innerGame && game.state.showdownWinnerId) {
+          if (freshGame.state.phase === 'SHOWDOWN') {
+            this.io.to(gameId).emit('SHOWDOWN_REVEAL', {
+              gameId,
+              handId: freshGame.state.handId,
+              handEndReason: freshGame.state.handEndReason,
+            })
+            const innerGame = freshGame instanceof CashGameController ? freshGame.getGameTable() : freshGame
+            if (innerGame && freshGame.state.showdownWinnerId) {
               this.recordMultiPlayerStats(innerGame as GameTable).catch((err) =>
                 console.error('[Stats] Erreur enregistrement stats multi:', err)
               )
             }
-            if (game instanceof CashGameController) {
-              const cashGame = game as CashGameController
+            if (freshGame instanceof CashGameController) {
+              const cashGame = freshGame as CashGameController
               cashGame.onHandComplete()
               await cashGame.processRejoinQueue(async (uid) => {
                 const u = await prisma.user.findUnique({
@@ -382,8 +523,24 @@ export class GameGateway {
               const socketsInRoom2 = await this.io.in(gameId).fetchSockets()
               for (const s of socketsInRoom2) {
                 const uid = (s as unknown as AuthenticatedSocket).userId
-                s.emit('GAME_UPDATE', game.getSanitizedState(uid))
+                s.emit('GAME_UPDATE', freshGame.getSanitizedState(uid))
               }
+              this.io.to(gameId).emit('SHOWDOWN_RESULT', {
+                gameId,
+                handId: freshGame.state.handId,
+                winnerId: freshGame.state.showdownWinnerId,
+                winnerIds: freshGame.state.showdownWinnerIds ?? [],
+                handEndReason: freshGame.state.handEndReason,
+              })
+              this.io.to(gameId).emit('POT_DISTRIBUTED', {
+                gameId,
+                handId: freshGame.state.handId,
+                pot: freshGame.state.showdownPot ?? 0,
+              })
+              this.io.to(gameId).emit('NEXT_HAND_COUNTDOWN', {
+                gameId,
+                countdownEndsAt: freshGame.state.cashCountdownEndsAt,
+              })
             }
             // Pas de startTurnTimer en SHOWDOWN (partie terminée pour one-shot, ou countdown pour cash game)
           } else {
@@ -393,18 +550,19 @@ export class GameGateway {
           const duration = Date.now() - startActionTime
           console.log(`[Réseau] ⚡ Action ${action} traitée et diffusée en ${duration}ms pour ${playerId}`)
         } catch (error) {
+          const e = error as { code?: string; message?: string }
           logSuspiciousAction('ACTION_ERROR', {
             userId: socket.userId,
             socketId: socket.id,
             gameId: data.gameId,
             action: data.action,
-            details: (error as Error).message
+            details: e?.message ?? (error as Error).message
           })
 
           console.error('Erreur PLAYER_ACTION:', error)
           socket.emit('ERROR', {
-            code: 'ACTION_ERROR',
-            message: (error as Error).message
+            code: e?.code ?? 'ACTION_ERROR',
+            message: e?.message ?? (error as Error).message
           })
         }
       })
@@ -434,7 +592,9 @@ export class GameGateway {
           const socketsInRoom = await this.io.in(gameId).fetchSockets()
           for (const s of socketsInRoom) {
             const uid = (s as unknown as AuthenticatedSocket).userId
-            s.emit('GAME_UPDATE', game.getSanitizedState(uid))
+            const snapshot = game.getSanitizedState(uid)
+            s.emit('GAME_UPDATE', snapshot)
+            s.emit('GAME_STATE_UPDATED', snapshot)
           }
         } catch (err) {
           console.error('Erreur CASH_SIT:', err)
@@ -455,8 +615,11 @@ export class GameGateway {
           const socketsInRoom = await this.io.in(gameId).fetchSockets()
           for (const s of socketsInRoom) {
             const uid = (s as unknown as AuthenticatedSocket).userId
-            s.emit('GAME_UPDATE', game.getSanitizedState(uid))
+            const snapshot = game.getSanitizedState(uid)
+            s.emit('GAME_UPDATE', snapshot)
+            s.emit('GAME_STATE_UPDATED', snapshot)
           }
+          this.io.to(gameId).emit('PLAYER_LEFT', { gameId, playerId: socket.userId, scope: 'GAME' })
           // Si plus aucun joueur : supprimer la partie et remettre la salle en WAITING
           if (game.getOccupiedCount() === 0) {
             await activeGames.delete(gameId)
@@ -547,7 +710,13 @@ export class GameGateway {
 
       socket.on('disconnect', async (reason) => {
         const currentCount = (this.io as unknown as { engine: { clientsCount: number } }).engine.clientsCount
-        console.log(`[Monitoring Réseau] 🔌 Déconnexion socket: ${socket.id}, Raison: ${reason}. Total: ${currentCount}`)
+        promMetrics.incSocketEvent('disconnect')
+        rootLogger.debug({
+          msg: 'socket_client_disconnected',
+          socketId: socket.id,
+          reason,
+          clientsCount: currentCount,
+        })
 
         const userId = socket.userId
         if (userId) {
@@ -563,7 +732,7 @@ export class GameGateway {
           this.socketToUser.delete(socket.id)
         }
 
-        if (socket.gameId && userId) {
+        if (socket.gameId && userId && !process.env.JEST_WORKER_ID) {
           const gameId = socket.gameId
           console.log(`[Réseau] Joueur ${userId} déconnecté. Lancement du délai de 10s...`)
 
@@ -583,7 +752,9 @@ export class GameGateway {
                     const socketsInRoom = await this.io.in(gameId).fetchSockets()
                     for (const s of socketsInRoom) {
                       const uid = (s as unknown as AuthenticatedSocket).userId
-                      s.emit('GAME_UPDATE', game.getSanitizedState(uid))
+                      const snapshot = game.getSanitizedState(uid)
+                      s.emit('GAME_UPDATE', snapshot)
+                      s.emit('GAME_STATE_UPDATED', snapshot)
                     }
                     this.startTurnTimer(gameId)
                   } catch (error) {
@@ -596,7 +767,9 @@ export class GameGateway {
                   const socketsInRoom = await this.io.in(gameId).fetchSockets()
                   for (const s of socketsInRoom) {
                     const uid = (s as unknown as AuthenticatedSocket).userId
-                    s.emit('GAME_UPDATE', game.getSanitizedState(uid))
+                    const snapshot = game.getSanitizedState(uid)
+                    s.emit('GAME_UPDATE', snapshot)
+                    s.emit('GAME_STATE_UPDATED', snapshot)
                   }
                   if (game.state.phase === 'SHOWDOWN') {
                     this.startTurnTimer(gameId)
@@ -618,6 +791,7 @@ export class GameGateway {
                     playerId: userId,
                     gameId
                   })
+                  this.io.to(gameId).emit('PLAYER_LEFT', { gameId, playerId: userId, scope: 'GAME' })
                 }
               } else if (game instanceof CashGameController) {
                 // Entre les mains : retirer le joueur déconnecté du siège
@@ -641,9 +815,25 @@ export class GameGateway {
             }
             this.disconnectionTimeouts.delete(userId)
           }, 10000)
-          
+
+          ;(timeout as NodeJS.Timeout).unref?.()
+
           this.disconnectionTimeouts.set(userId, timeout)
         }
+      })
+    })
+  }
+
+  private setupBlackjackStoreSubscription() {
+    void blackjackStateStore.subscribeUpdates(async (event) => {
+      if (event.type !== 'BLACKJACK_TABLE_UPDATE') return
+      const state = await blackjackStateStore.getTable(event.tableId)
+      const storedPublicState = state?.runtime?.publicState
+      if (!storedPublicState || typeof storedPublicState !== 'object') return
+
+      this.io.to(`blackjack:${event.tableId}`).emit('BLACKJACK_TABLE_UPDATE', {
+        gameId: event.tableId,
+        state: storedPublicState,
       })
     })
   }
@@ -659,24 +849,28 @@ export class GameGateway {
       const chipsLost = !isWinner ? (player.totalPutInThisHand ?? player.currentBet ?? 0) : 0
 
       try {
-        await prisma.playerStats.upsert({
-          where: { playerId: player.id },
-          create: {
-            playerId: player.id,
-            totalGames: 1,
-            totalWins: isWinner ? 1 : 0,
-            totalLosses: isWinner ? 0 : 1,
-            totalChipsWon: chipsWon,
-            totalChipsLost: chipsLost,
-            biggestWin: chipsWon,
-            biggestPot: pot,
-          },
-          update: {
-            totalGames: { increment: 1 },
-            ...(isWinner
-              ? { totalWins: { increment: 1 }, totalChipsWon: { increment: chipsWon } }
-              : { totalLosses: { increment: 1 }, totalChipsLost: { increment: chipsLost } }),
-          },
+        const xpAmount = isWinner ? XP_POKER_SHOWDOWN_WIN : XP_POKER_SHOWDOWN_LOSS
+        await prisma.$transaction(async (tx) => {
+          await tx.playerStats.upsert({
+            where: { playerId: player.id },
+            create: {
+              playerId: player.id,
+              totalGames: 1,
+              totalWins: isWinner ? 1 : 0,
+              totalLosses: isWinner ? 0 : 1,
+              totalChipsWon: chipsWon,
+              totalChipsLost: chipsLost,
+              biggestWin: chipsWon,
+              biggestPot: pot,
+            },
+            update: {
+              totalGames: { increment: 1 },
+              ...(isWinner
+                ? { totalWins: { increment: 1 }, totalChipsWon: { increment: chipsWon } }
+                : { totalLosses: { increment: 1 }, totalChipsLost: { increment: chipsLost } }),
+            },
+          })
+          await awardXpInTransaction(tx, player.id, xpAmount)
         })
       } catch (err) {
         console.error('[Stats] Erreur upsert pour', player.id, err)
@@ -685,52 +879,74 @@ export class GameGateway {
     console.log(`[Stats] Stats multi enregistrées pour la partie ${game.id} (gagnant: ${winnerId})`)
   }
 
+  private bumpTurnTimerEpoch(gameId: string): number {
+    const next = (this.turnTimerEpoch.get(gameId) ?? 0) + 1
+    this.turnTimerEpoch.set(gameId, next)
+    return next
+  }
+
   private startTurnTimer(gameId: string) {
-    if (this.timers.has(gameId)) {
-      clearTimeout(this.timers.get(gameId)!)
+    const existing = this.timers.get(gameId)
+    if (existing) {
+      clearTimeout(existing)
+      this.timers.delete(gameId)
     }
+    const epoch = this.bumpTurnTimerEpoch(gameId)
 
-    const TURN_TIMEOUT_MS = 30000
-
-    const timer = setTimeout(async () => {
-      this.resetTimer(gameId)
+    void (async () => {
       const game = await activeGames.get(gameId)
       if (!game) return
+      if (this.turnTimerEpoch.get(gameId) !== epoch) return
 
-      const currentPlayerId = game.state.currentTurn
-      if (currentPlayerId) {
-        try {
-          const player = game.getPlayerState(currentPlayerId)
-          if (!player) return
+      const turnMs =
+        game instanceof CashGameController ? game.getTurnTimeoutMs() : 30_000
+      const timeLeftSec = Math.round(turnMs / 1000)
 
-          const callAmount = game.calculateCallAmount(currentPlayerId)
+      const timer = setTimeout(async () => {
+        if (this.turnTimerEpoch.get(gameId) !== epoch) return
+        this.resetTimer(gameId)
+        const g = await activeGames.get(gameId)
+        if (!g) return
 
-          if (callAmount === 0) {
-            console.log(`⏱️ Timeout - ${player.name} CHECK auto`)
-            game.handlePlayerAction(currentPlayerId, 'CHECK')
-          } else {
-            console.log(
-              `⏱️ Timeout - ${player.name} FOLD auto (callAmount: ${callAmount})`
-            )
-            game.handlePlayerAction(currentPlayerId, 'FOLD')
+        const currentPlayerId = g.state.currentTurn
+        if (currentPlayerId) {
+          try {
+            const player = g.getPlayerState(currentPlayerId)
+            if (!player) return
+
+            const callAmount = g.calculateCallAmount(currentPlayerId)
+
+            if (callAmount === 0) {
+              console.log(`⏱️ Timeout - ${player.name} CHECK auto`)
+              g.handlePlayerAction(currentPlayerId, 'CHECK')
+            } else {
+              console.log(
+                `⏱️ Timeout - ${player.name} FOLD auto (callAmount: ${callAmount})`
+              )
+              g.handlePlayerAction(currentPlayerId, 'FOLD')
+            }
+
+            const socketsInRoom = await this.io.in(gameId).fetchSockets()
+            for (const s of socketsInRoom) {
+              const uid = (s as unknown as AuthenticatedSocket).userId
+              s.emit('GAME_UPDATE', g.getSanitizedState(uid))
+            }
+            if (g.state.currentTurn) {
+              this.startTurnTimer(gameId)
+            }
+          } catch (error) {
+            console.error('Erreur timeout:', error)
           }
-
-          const socketsInRoom = await this.io.in(gameId).fetchSockets()
-          for (const s of socketsInRoom) {
-            const uid = (s as unknown as AuthenticatedSocket).userId
-            s.emit('GAME_UPDATE', game.getSanitizedState(uid))
-          }
-          if (game.state.currentTurn) {
-            this.startTurnTimer(gameId)
-          }
-        } catch (error) {
-          console.error('Erreur timeout:', error)
         }
-      }
-    }, TURN_TIMEOUT_MS)
+      }, turnMs)
 
-    this.timers.set(gameId, timer)
-    this.io.to(gameId).emit('TURN_TIMER', { gameId, timeLeft: 30 })
+      if (this.turnTimerEpoch.get(gameId) !== epoch) {
+        clearTimeout(timer)
+        return
+      }
+      this.timers.set(gameId, timer)
+      this.io.to(gameId).emit('TURN_TIMER', { gameId, timeLeft: timeLeftSec })
+    })()
   }
 
   private resetTimer(gameId: string) {
@@ -738,5 +954,6 @@ export class GameGateway {
       clearTimeout(this.timers.get(gameId)!)
       this.timers.delete(gameId)
     }
+    this.bumpTurnTimerEpoch(gameId)
   }
 }

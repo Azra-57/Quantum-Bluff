@@ -9,6 +9,8 @@ export interface GameInvitationNotification {
   roomId: string
   roomName: string
   sender: { id: string; username: string }
+  /** Absent ou `poker` : salle d’attente poker. `blackjack` : table blackjack multijoueur. */
+  game?: 'poker' | 'blackjack'
 }
 
 interface SocketContextType {
@@ -28,7 +30,17 @@ const socketUrl = (import.meta.env.VITE_SOCKET_URL ?? '').toString().trim() || u
 const isLocalhost =
   typeof window !== 'undefined' &&
   (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
-const URL = socketUrl || (import.meta.env.DEV || isLocalhost ? 'http://localhost:3000' : window.location.origin);
+
+let URL = socketUrl || (import.meta.env.DEV || isLocalhost ? 'http://localhost:3000' : window.location.origin);
+
+// NOUVEAU : Blocage strict du Mixed Content
+// Si le site est chargé en HTTPS, on force l'URL à utiliser l'origine sécurisée.
+// Nginx prendra automatiquement le relais (en WSS) sur le port 443.
+if (typeof window !== 'undefined' && window.location.protocol === 'https:') {
+  if (URL.startsWith('ws://') || URL.startsWith('http://') || URL.includes(':3000')) {
+    URL = window.location.origin;
+  }
+}
 
 export const SocketProvider = ({ children }: { children: React.ReactNode }) => {
   const [socket, setSocket] = useState<Socket | null>(null)
@@ -60,14 +72,14 @@ export const SocketProvider = ({ children }: { children: React.ReactNode }) => {
       return
     }
 
-    const isExternalServer = !!socketUrl || URL.includes('185.155.93.105');
     const socketInstance = io(URL, {
       autoConnect: true,
-      path: isExternalServer || URL.includes('localhost') || URL.includes('127.0.0.1')
+      path: isLocalhost || URL.includes('localhost') || URL.includes('127.0.0.1')
         ? '/socket.io'
-        : '/vmProjetIntegrateurgrp10-0/socket.io',
+        : '/vmProjetIntegrateurgrp10-0/socket.io', // Toujours utiliser ce chemin en Prod/VM
       auth: { token },
-      transports: ['websocket'],
+      // Ne pas forcer WebSocket seul : polling puis upgrade évite beaucoup d’échecs en dev / réseaux stricts
+      transports: ['polling', 'websocket'],
       reconnection: true,
       reconnectionAttempts: 15,
       reconnectionDelay: 500,
