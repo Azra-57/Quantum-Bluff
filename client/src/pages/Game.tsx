@@ -260,6 +260,7 @@ export function Game() {
     pot: number;
     isSplit?: boolean;
     skipRevealDelay?: boolean;
+    nonce: number;
   } | null>(null);
   const [lastBotAction, setLastBotAction] = useState<{ name: string; action: string } | null>(null);
   const [runOutPhase, setRunOutPhase] = useState<GamePhase | null>(null);
@@ -491,7 +492,7 @@ export function Game() {
 
   useEffect(() => {
     if (!showdownResult || showTransition) return;
-    const sig = `${showdownResult.winnerId}:${showdownResult.winnerName}:${showdownResult.hand}:${showdownResult.pot}:${showdownResult.isSplit ? 1 : 0}:${showdownResult.skipRevealDelay ? 1 : 0}`;
+    const sig = `${showdownResult.winnerId}:${showdownResult.winnerName}:${showdownResult.hand}:${showdownResult.pot}:${showdownResult.isSplit ? 1 : 0}:${showdownResult.skipRevealDelay ? 1 : 0}:${showdownResult.nonce}`;
     if (lastScheduledShowdownTransitionSigRef.current === sig) return;
     lastScheduledShowdownTransitionSigRef.current = sig;
     const delayMs = showdownResult.skipRevealDelay ? 0 : SHOWDOWN_REVEAL_MS;
@@ -1321,7 +1322,8 @@ export function Game() {
           hand: gameState.showdownHandName ?? "—",
           pot: potWon,
           isSplit: gameState.showdownIsSplit ?? false,
-          handRank: 0
+          handRank: 0,
+          nonce: Date.now(),
         });
       }
 
@@ -1395,6 +1397,7 @@ export function Game() {
             handRank: 0,
             pot: data.pot ?? 0,
             skipRevealDelay: true,
+            nonce: Date.now(),
           };
         });
       }
@@ -1901,7 +1904,7 @@ export function Game() {
         setPlayersState((prev) => prev.map((p) => (p.id === sole.id ? { ...p, chips: (p.chips ?? 0) + pot } : p)));
         if (sole.id === userId || sole.id === "human") setPlayerChips((prev) => prev + pot);
         setPot(0);
-        setShowdownResult({ winnerId: String(sole.id), winnerName: sole.name, hand: handName, handRank: 0, pot });
+        setShowdownResult({ winnerId: String(sole.id), winnerName: sole.name, hand: handName, handRank: 0, pot, nonce: Date.now() });
       };
       applySoleWinner();
       return;
@@ -1933,6 +1936,7 @@ export function Game() {
         hand: handNameOverride ?? "Haute carte",
         handRank: 0,
         pot: currentPot,
+        nonce: Date.now(),
       });
       if (fallbackWinner) {
         setPlayersState((prev) => prev.map((p) => (p.id === fallbackWinner.id ? { ...p, chips: (p.chips ?? 0) + currentPot } : p)));
@@ -2022,6 +2026,7 @@ export function Game() {
           handRank: 0,
           pot: currentPot,
           isSplit: mainIsSplit,
+          nonce: Date.now(),
         });
       } catch {
         let fallbackHand = "Haute carte";
@@ -2074,6 +2079,7 @@ export function Game() {
         hand: safetyHand,
         handRank: 0,
         pot: currentPot,
+        nonce: Date.now(),
       });
       const heroSafety = playersState.find((p) => p.id === userId || p.id === "human");
       const startChipsSafety = startOfHandChipsRef.current;
@@ -2344,6 +2350,7 @@ export function Game() {
           hand: "Abandon adverse",
           handRank: 0,
           pot,
+          nonce: Date.now(),
         });
       }
       if (humanWon) setPlayerChips((prev) => prev + pot);
