@@ -146,20 +146,20 @@ export function PokerTable({
           </div>
 
           {/* Community cards */}
-          <div className="absolute top-[18%] left-1/2 -translate-x-1/2 flex justify-center">
+          <div className={`absolute ${isMobile ? 'top-[38%]' : 'top-[18%]'} left-1/2 -translate-x-1/2 flex justify-center`}>
             {children}
           </div>
 
           {/* Cartes brûlées */}
           {burnedCardsCount > 0 && (
             <div
-              className={`absolute ${isMobile ? "right-[2%] top-[4%]" : "right-[2%] top-[15%]"} pointer-events-none`}
+              className={`absolute ${isMobile ? "right-[1%] top-[1%]" : "right-[2%] top-[15%]"} pointer-events-none`}
               title={t("game.burned")}
               aria-label={t("game.burnedCount", { count: burnedCardsCount })}
             >
               <div className="relative">
                 <div className="absolute -inset-2 rounded-xl bg-black/20 blur-md" />
-                <div className="relative flex -space-x-3">
+                <div className={`relative flex -space-x-3 ${isMobile ? 'scale-75 origin-top-right' : ''}`}>
                   {Array.from({ length: Math.min(burnedCardsCount, 4) }).map(
                     (_, i) => (
                       <PokerCard
