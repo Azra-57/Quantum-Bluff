@@ -9,6 +9,7 @@ variables:
 
 default:
   image: $NODE_IMAGE
+  entrypoint: [""]
   tags:
     - node18
   before_script:
