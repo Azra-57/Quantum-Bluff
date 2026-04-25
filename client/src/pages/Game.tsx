@@ -273,7 +273,6 @@ export function Game() {
   const [, _setDealingCard] = useState<number | null>(null);
   const [roundPlayersActed, setRoundPlayersActed] = useState<Set<number>>(new Set());
   const [gameInitialized, setGameInitialized] = useState(false);
-  const serverBotPendingStateRef = useRef<typeof playersState | null>(null);
   const serverBotLastHandIdRef = useRef<string | undefined>(undefined);
   const [handResult, setHandResult] = useState<"win" | "loss" | null>(null);
   const [_handResultData, setHandResultData] = useState<{ winnerName: string; handName: string } | null>(null);
@@ -539,7 +538,7 @@ export function Game() {
         name: showdownResult.winnerName,
         amount: showdownResult.pot,
       });
-      const isCashMultiplayer = Boolean(gameIdParam);
+      const isCashMultiplayer = Boolean(gameIdParam) && !isServerBotMode;
       if (!isCashMultiplayer) {
         setShowTransition(true);
       }
@@ -1281,13 +1280,11 @@ export function Game() {
       // Server bot mode: simulate shuffle/deal animations on new hand
       if (isServerBotMode && incomingPhase === 'preflop') {
         const isNewHand = gameState.handId !== serverBotLastHandIdRef.current;
-        if (isNewHand) {
+        if (isNewHand && !showTransition) {
           serverBotLastHandIdRef.current = gameState.handId;
-          serverBotPendingStateRef.current = mapped;
           setDeck(generateDeck());
           setPhase('init');
           setGameInitialized(false);
-          return;
         }
       }
       setPot(gameState.pot ?? 0);
@@ -1539,9 +1536,7 @@ export function Game() {
     const t = setTimeout(() => {
       clearInterval(shuffleInterval);
       setPhase("deal");
-      if (isServerBotMode && serverBotPendingStateRef.current) {
-        setPlayersState(serverBotPendingStateRef.current);
-        serverBotPendingStateRef.current = null;
+      if (isServerBotMode) {
         setTimeout(() => {
           setPhase("preflop");
           setGameInitialized(true);
@@ -2949,7 +2944,10 @@ export function Game() {
               setPhase("init");
               
               if (isBotMode) {
-                navigate(location.pathname + location.search, { state: { replay: true } });
+                if (isLocalBotMode) {
+                  navigate(location.pathname + location.search, { state: { replay: true } });
+                }
+                // isServerBotMode: server handles next hand automatically
               }
             }}
             onLeaveToLobby={() => {

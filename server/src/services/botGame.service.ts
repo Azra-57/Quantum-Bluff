@@ -90,7 +90,7 @@ export class BotGameService {
         } else {
           this.humanUserIds.delete(gameId);
         }
-      }, 6000);
+      }, 8000);
       return;
     }
 
