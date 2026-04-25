@@ -1355,7 +1355,6 @@ export function Game() {
         setPlayerChips(humanServerChips);
       }
 
-      const currentTurnId = gameState.currentTurn != null ? String(gameState.currentTurn) : "";
       if (phase === "showdown" && !isSpectating) {
         setTimerActive(false);
       } else if (currentTurnId === String(userId)) {
