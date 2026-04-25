@@ -8,6 +8,8 @@ import { env } from './config/env.js'
 import { swaggerSpec } from './config/swagger.config.js'
 import { initCleanupJobs } from './utils/cleanup.job.js'
 import { TournamentService } from './services/tournament.service.js'
+import botGameRoutes from './routes/botGame.routes.js'
+import { BotGameService } from './services/botGame.service.js'
 import './cron/tournament.cron.js'
 import tournamentRoutes from './routes/tournament.routes.js'
 import {
@@ -184,6 +186,7 @@ app.use('/api/leaderboard', leaderboardRoutes)
 app.use('/api/invitations', invitationRoutes)
 app.use('/api/daily-challenges', dailyChallengesRoutes)
 app.use('/api/tournaments', tournamentRoutes)
+app.use('/api/bot-game', botGameRoutes)
 
 // PROD HARDENING : On ne charge les routes sensibles qu'en mode développement
 if (!env.isProduction) {
@@ -287,6 +290,7 @@ const io = new Server(httpServer, {
 })
 
 TournamentService.setIo(io)
+BotGameService.setIo(io)
 io.use(socketAuth)
 app.set('io', io)
 

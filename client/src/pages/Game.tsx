@@ -118,6 +118,8 @@ export function Game() {
   const gameIdParam = searchParams.get("gameId");
   const isSpectating = searchParams.get("spectate") === "1";
   const isBotMode = mode === "bot";
+  const isServerBotMode = isBotMode && Boolean(gameIdParam);
+  const isLocalBotMode = isBotMode && !gameIdParam;
   const { userId } = useUser();
   const { updateFromCards: updateQuantumHUD } = useQuantumHUD();
   const difficultyParam = searchParams.get("difficulty") || "moyen";
@@ -260,12 +262,12 @@ export function Game() {
   const [burnedCardsCount, setBurnedCardsCount] = useState(0);
   const [minRaise, setMinRaise] = useState(100);
   const effectiveMinRaise = useMemo(() => {
-    if (!isBotMode) return minRaise;
+    if (!isLocalBotMode) return minRaise;
     const maxBet = Math.max(0, ...playersState.map(p => p.bet ?? 0));
     const prevMaxBet = Math.max(0, ...playersState.map(p => p.currentBet ?? 0));
     const lastRaiseIncrement = maxBet - prevMaxBet;
     return Math.max(BOT_TABLE_DEFAULTS.BIG_BLIND, lastRaiseIncrement || BOT_TABLE_DEFAULTS.BIG_BLIND);
-  }, [isBotMode, playersState, minRaise]);
+  }, [isLocalBotMode, playersState, minRaise]);
   const [deck, setDeck] = useState<Card[]>([]);
   const [shuffleCount, setShuffleCount] = useState(0);
   const [, _setDealingCard] = useState<number | null>(null);
@@ -535,7 +537,7 @@ export function Game() {
         name: showdownResult.winnerName,
         amount: showdownResult.pot,
       });
-      const isCashMultiplayer = Boolean(gameIdParam) && !isBotMode;
+      const isCashMultiplayer = Boolean(gameIdParam) && !isServerBotMode;
       if (!isCashMultiplayer) {
         setShowTransition(true);
       }
@@ -1612,7 +1614,7 @@ export function Game() {
 
   useEffect(() => {
     const ps = playersStateRef.current;
-    if (!isBotMode || ps.length < 2) return;
+    if (!isLocalBotMode || ps.length < 2) return;
     if (phase !== "preflop" && phase !== "flop" && phase !== "turn" && phase !== "river") return;
     const activeIdx = ps.findIndex((p) => p.isActive);
     if (activeIdx === -1) return;
@@ -1633,10 +1635,10 @@ export function Game() {
       }
       nextIdx = (nextIdx + 1) % ps.length;
     }
-  }, [isBotMode, phase, roundPlayersActed]);
+  }, [isLocalBotMode, phase, roundPlayersActed]);
 
   useEffect(() => {
-    if (!isBotMode || !isBotThinking) return;
+    if (!isLocalBotMode || !isBotThinking) return;
     const stuck = setTimeout(() => {
       if (botIsFetchingRef.current || isBotThinking) {
         console.warn("[QB] Bot stuck detected, forcing action");
@@ -1650,7 +1652,7 @@ export function Game() {
       }
     }, 15000);
     return () => clearTimeout(stuck);
-  }, [isBotThinking, isBotMode]);
+  }, [isBotThinking, isLocalBotMode]);
 
   const nextTurn = (justActedIndex?: number) => {
     const idx =
@@ -1819,7 +1821,7 @@ export function Game() {
   }, [phase]);
 
   useEffect(() => {
-    if (!isBotMode || gameIdParam) return; 
+    if (!isLocalBotMode) return;
     if (phase !== "flop" && phase !== "turn" && phase !== "river") return;
     const interval = setInterval(() => {
       const players = playersStateRef.current;
@@ -1836,7 +1838,7 @@ export function Game() {
       doStreetTransitionRef.current?.();
     }, 5000);
     return () => clearInterval(interval);
-  }, [isBotMode, gameIdParam, phase]);
+  }, [isLocalBotMode, phase]);
 
   useEffect(() => {
     if (runOutPhase === null) return;
@@ -1919,7 +1921,7 @@ export function Game() {
   }, [cashWaitingPlayers, showInterHandPanel]);
 
   useEffect(() => {
-    if (phase !== "showdown" || showdownResult !== null || handResult !== null || !isBotMode || playersState.length < 2) return;
+    if (phase !== "showdown" || showdownResult !== null || handResult !== null || !isLocalBotMode || playersState.length < 2) return;
     if (showdownStartedRef.current) return;
     const activeInHand = playersState.filter((p) => !(p.hasFolded ?? false) && p.cards?.length === 2);
     if (activeInHand.length < 2) return;
@@ -2088,11 +2090,11 @@ export function Game() {
       }
     };
     runComplete();
-  }, [phase, showdownResult, handResult, isBotMode, playersState, communityCardsState, pot, winMultiplier, userId]);
+  }, [phase, showdownResult, handResult, isLocalBotMode, playersState, communityCardsState, pot, winMultiplier, userId]);
 
   showdownResultRef.current = showdownResult;
   useEffect(() => {
-    if (!isBotMode || phase !== "showdown" || showdownResult !== null || handResult !== null) return;
+    if (!isLocalBotMode || phase !== "showdown" || showdownResult !== null || handResult !== null) return;
     const safety = setTimeout(async () => {
       if (showdownResultRef.current !== null) return;
       console.warn("[QB] Showdown safety: forcing completion after 12s");
@@ -2139,10 +2141,10 @@ export function Game() {
       toAddLastRef.current = toAddSafety;
     }, 12000);
     return () => clearTimeout(safety);
-  }, [phase, showdownResult, handResult, isBotMode, playersState, pot, userId, winMultiplier]);
+  }, [phase, showdownResult, handResult, isLocalBotMode, playersState, pot, userId, winMultiplier]);
 
   useEffect(() => {
-    if (!isBotMode || !showdownResult || gameOverReason) return;
+    if (!isLocalBotMode || !showdownResult || gameOverReason) return;
     const human = playersState.find((p) => p.id === userId || p.id === "human");
     const stack = human?.chips ?? playerChips;
     if (stack <= 0) {
@@ -2153,7 +2155,7 @@ export function Game() {
       .filter((p) => "isBot" in p && p.isBot)
       .every((p) => (p.chips ?? 0) <= 0);
     if (allBotsEliminated) setGameOverReason("bot_eliminated");
-  }, [isBotMode, showdownResult, playerChips, playersState, userId, gameOverReason]);
+  }, [isLocalBotMode, showdownResult, playerChips, playersState, userId, gameOverReason]);
 
   useEffect(() => {
     if (!gameOverReason) return;
@@ -2162,7 +2164,7 @@ export function Game() {
   }, [gameOverReason, navigate]);
 
   useEffect(() => {
-    if (!isBotMode || playersState.length === 0) return;
+    if (!isLocalBotMode || playersState.length === 0) return;
     if (phase === "init" || phase === "shuffle" || phase === "deal") return;
     if (handResult !== null) return;
 
@@ -2274,13 +2276,13 @@ export function Game() {
     };
 
     fetchBotDecision();
-  }, [isBotMode, playersState, isBotThinking, phase, communityCardsState, pot, callAmount, addToast, handResult]);
+  }, [isLocalBotMode, playersState, isBotThinking, phase, communityCardsState, pot, callAmount, addToast, handResult]);
 
   useEffect(() => {
-    if (handResult === null || !isBotMode) return;
+    if (handResult === null || !isLocalBotMode) return;
     const token = localStorage.getItem("token");
     const recordUrl = apiUrl("/api/game/record-result");
-    
+
     if (token) {
       fetch(recordUrl, {
         method: "POST",
@@ -2295,7 +2297,7 @@ export function Game() {
         })
         .catch((err) => console.error("Erreur de sauvegarde d'argent :", err));
     }
-  }, [handResult, isBotMode]);
+  }, [handResult, isLocalBotMode]);
 
   const handleFold = (playerId?: number | string) => {
     if (handResult !== null) return;

@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Bot, Users, Zap, Brain, Trophy, Target, Home, ChevronDown, ChevronUp, Settings2, XCircle } from "lucide-react";
 import { useToast } from "../contexts/ToastContext";
 import { getUserBalance } from "../utils/userProfile";
+import { apiUrl } from "../utils/apiBase";
 
 const DIFF_LABEL_KEYS: Record<string, string> = { facile: "easy", moyen: "medium", difficile: "hard", expert: "expert" };
 const BOT_NAMES = ["Alpha", "Beta", "Gamma", "Delta", "Epsilon"];
@@ -27,7 +28,11 @@ export function BotConfiguration() {
   const MIN_CHIPS = 100;
   const invalidBotChips = botChips.slice(0, numberOfBots).some((c) => c < MIN_CHIPS);
 
-  const handleStartGame = () => {
+  const diffMap: Record<string, string> = {
+    facile: 'easy', moyen: 'medium', difficile: 'hard', expert: 'expert'
+  };
+
+  const handleStartGame = async () => {
     if (getUserBalance() <= 0) {
       addToast(t("botConfig.balanceRequired") || "Alimentez votre balance pour jouer.", "error");
       return;
@@ -36,8 +41,35 @@ export function BotConfiguration() {
       addToast(t("botConfig.minAmount100") || "Montant minimal 100 chips par bot.", "error");
       return;
     }
-    const chipsParam = botChips.slice(0, numberOfBots).join(",");
-    navigate(`/game?mode=bot&bots=${numberOfBots}&difficulty=${difficulty}&botChips=${chipsParam}`);
+
+    try {
+      const token = localStorage.getItem('token');
+      const response = await fetch(apiUrl('/api/bot-game/create'), {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          bots: Array.from({ length: numberOfBots }, (_, i) => ({
+            name: BOT_NAMES[i],
+            difficulty: diffMap[difficulty],
+            chips: botChips[i] ?? 1000,
+          })),
+        }),
+      });
+
+      if (!response.ok) {
+        const err = await response.json();
+        addToast(err.error || 'Erreur création partie', 'error');
+        return;
+      }
+
+      const { gameId } = await response.json();
+      navigate(`/game?gameId=${gameId}&mode=bot`);
+    } catch {
+      addToast('Erreur connexion serveur', 'error');
+    }
   };
 
   return (
