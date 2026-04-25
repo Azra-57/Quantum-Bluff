@@ -1273,6 +1273,10 @@ export function Game() {
         });
         return mapped;
       });
+      if (isServerBotMode && gameState.currentTurn) {
+        const isBotTurn = String(gameState.currentTurn).startsWith('bot_');
+        setIsBotThinking(isBotTurn && gameState.phase !== 'SHOWDOWN');
+      }
       setPot(gameState.pot ?? 0);
       setMinRaise((gameState as { minRaise?: number }).minRaise ?? 100);
       const phase = incomingPhase;
@@ -1545,6 +1549,7 @@ export function Game() {
   }, [socket]);
 
   useEffect(() => {
+    if (isServerBotMode) return; // Server handles timing for bot games
     if (!isMyTurn || !gameInitialized || phase === "init" || phase === "shuffle" || phase === "deal" || phase === "showdown") {
       setTimerActive(false);
       if (timerIntervalRef.current) {
@@ -1575,7 +1580,7 @@ export function Game() {
             timerIntervalRef.current = null;
           }
           setTimerActive(false);
-          if (!hasPlayerActedRef.current) {
+          if (!hasPlayerActedRef.current && !isServerBotMode) {
             if (callAmount === 0) {
               handleCheck();
             } else {

@@ -56,7 +56,7 @@ export class BotGameService {
     game.startHand();
     await activeGames.set(gameId, game);
 
-    setTimeout(() => this.processBotTurn(gameId, bots), 2000);
+    setTimeout(() => this.processBotTurn(gameId, bots), 3000);
 
     return gameId;
   }
@@ -76,21 +76,21 @@ export class BotGameService {
           g.startHand();
           await activeGames.set(gameId, g);
           this.broadcastState(gameId, g);
-          setTimeout(() => this.processBotTurn(gameId, bots), 2000);
+          setTimeout(() => this.processBotTurn(gameId, bots), 3000);
         }
-      }, 4000);
+      }, 6000);
       return;
     }
 
     const currentPlayer = state.players.find(p => p.id === state.currentTurn);
     if (!currentPlayer) {
-      setTimeout(() => this.processBotTurn(gameId, bots), 500);
+      setTimeout(() => this.processBotTurn(gameId, bots), 800);
       return;
     }
 
     const isBot = currentPlayer.id.startsWith('bot_');
     if (!isBot) {
-      setTimeout(() => this.processBotTurn(gameId, bots), 500);
+      setTimeout(() => this.processBotTurn(gameId, bots), 800);
       return;
     }
 
@@ -137,7 +137,7 @@ export class BotGameService {
     await activeGames.set(gameId, game);
     this.broadcastState(gameId, game);
 
-    setTimeout(() => this.processBotTurn(gameId, bots), 1500);
+    setTimeout(() => this.processBotTurn(gameId, bots), 2500);
   }
 
   static broadcastState(gameId: string, game: GameTable) {

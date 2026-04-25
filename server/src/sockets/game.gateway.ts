@@ -1867,6 +1867,8 @@ export class GameGateway {
     void (async () => {
       const game = await activeGames.get(gameId);
       if (!game) return;
+      // Don't start timer for server-side bot games — BotGameService handles timing
+      if (gameId.startsWith('game_bot_')) return;
       if (this.turnTimerEpoch.get(gameId) !== epoch) return;
 
       const turnMs =
