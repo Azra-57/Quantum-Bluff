@@ -273,7 +273,6 @@ export function Game() {
   const [, _setDealingCard] = useState<number | null>(null);
   const [roundPlayersActed, setRoundPlayersActed] = useState<Set<number>>(new Set());
   const [gameInitialized, setGameInitialized] = useState(false);
-  const serverBotLastHandIdRef = useRef<string | undefined>(undefined);
   const [handResult, setHandResult] = useState<"win" | "loss" | null>(null);
   const [_handResultData, setHandResultData] = useState<{ winnerName: string; handName: string } | null>(null);
 
@@ -538,7 +537,7 @@ export function Game() {
         name: showdownResult.winnerName,
         amount: showdownResult.pot,
       });
-      const isCashMultiplayer = Boolean(gameIdParam) && !isServerBotMode;
+      const isCashMultiplayer = Boolean(gameIdParam);
       if (!isCashMultiplayer) {
         setShowTransition(true);
       }
@@ -1273,20 +1272,6 @@ export function Game() {
         };
       });
       setPlayersState(mapped);
-      if (isServerBotMode && gameState.currentTurn) {
-        const isBotTurn = String(gameState.currentTurn).startsWith('bot_');
-        setIsBotThinking(isBotTurn && gameState.phase !== 'SHOWDOWN');
-      }
-      // Server bot mode: simulate shuffle/deal animations on new hand
-      if (isServerBotMode && incomingPhase === 'preflop') {
-        const isNewHand = gameState.handId !== serverBotLastHandIdRef.current;
-        if (isNewHand && !showTransition) {
-          serverBotLastHandIdRef.current = gameState.handId;
-          setDeck(generateDeck());
-          setPhase('init');
-          setGameInitialized(false);
-        }
-      }
       setPot(gameState.pot ?? 0);
       setMinRaise((gameState as { minRaise?: number }).minRaise ?? 100);
       const phase = incomingPhase;
@@ -1536,14 +1521,7 @@ export function Game() {
     const t = setTimeout(() => {
       clearInterval(shuffleInterval);
       setPhase("deal");
-      if (isServerBotMode) {
-        setTimeout(() => {
-          setPhase("preflop");
-          setGameInitialized(true);
-        }, 1000);
-      } else {
-        dealCardsToPlayers(deck, playersState);
-      }
+      dealCardsToPlayers(deck, playersState);
     }, 1500);
     return () => {
       clearInterval(shuffleInterval);
@@ -1595,7 +1573,7 @@ export function Game() {
             timerIntervalRef.current = null;
           }
           setTimerActive(false);
-          if (!hasPlayerActedRef.current && !isServerBotMode) {
+          if (!hasPlayerActedRef.current) {
             if (callAmount === 0) {
               handleCheck();
             } else {
@@ -2943,11 +2921,10 @@ export function Game() {
               setHandResultData(null);
               setPhase("init");
               
-              if (isBotMode) {
-                if (isLocalBotMode) {
-                  navigate(location.pathname + location.search, { state: { replay: true } });
-                }
-                // isServerBotMode: server handles next hand automatically
+              if (isLocalBotMode) {
+                navigate(location.pathname + location.search, { state: { replay: true } });
+              } else if (isServerBotMode) {
+                // server handles next hand automatically
               }
             }}
             onLeaveToLobby={() => {
