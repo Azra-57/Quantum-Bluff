@@ -537,7 +537,7 @@ export function Game() {
         name: showdownResult.winnerName,
         amount: showdownResult.pot,
       });
-      const isCashMultiplayer = Boolean(gameIdParam) && !isServerBotMode;
+      const isCashMultiplayer = Boolean(gameIdParam);
       if (!isCashMultiplayer) {
         setShowTransition(true);
       }
