@@ -1242,39 +1242,38 @@ export function Game() {
         setSpectatorWantsToRejoin(gameState.spectatorRejoinQueue.includes(String(userId)));
       }
       const players = gameState.players ?? [];
-      setPlayersState((prev) => {
-        const myCardsFromPrev = isSpectating ? [] : (prev.find((p) => String(p.id) === String(userId))?.cards ?? []);
-        const currentTurnId = gameState.currentTurn != null ? String(gameState.currentTurn) : "";
-        const mapped = players.map((p, index) => {
-          const isMe = !isSpectating && String(p.id) === String(userId);
-          const serverCardsRaw = Array.isArray(p.cards) ? p.cards : [];
-          const serverCards = serverCardsRaw.map((c) => normalizeServerCard(c as Parameters<typeof normalizeServerCard>[0])).filter((c): c is Card => c !== null);
-          const hiddenOpponentCards: Card[] =
-            !isMe && incomingPhase !== "showdown" && p.isActive !== false
-              ? [{ suit: "hidden", value: "?" }, { suit: "hidden", value: "?" }]
-              : [];
-          const myCards = isMe
-            ? (serverCards.length > 0 ? serverCards : myCardsFromPrev)
-            : (serverCards.length > 0 ? serverCards : hiddenOpponentCards);
-          const serverInHand = p.isActive !== false;
-          return {
-            id: String(p.id),
-            name: p.name,
-            chips: p.chips ?? 1000,
-            bet: p.currentBet ?? 0,
-            position: p.position ?? index,
-            isActive: String(p.id) === currentTurnId,
-            isDealer: p.isDealer ?? false,
-            cards: myCards,
-            isConnected: p.isConnected !== false,
-            hasFolded: gameState.phase === "WAITING" ? false : !serverInHand,
-            isBot: false,
-            role: mapServerRoleToTableRole(p.role),
-            avatar: (p as { avatar?: string }).avatar,
-          };
-        });
-        return mapped;
+      const prevPlayersSnap = playersStateRef.current;
+      const myCardsFromPrev = isSpectating ? [] : (prevPlayersSnap.find((p) => String(p.id) === String(userId))?.cards ?? []);
+      const currentTurnId = gameState.currentTurn != null ? String(gameState.currentTurn) : "";
+      const mapped = players.map((p, index) => {
+        const isMe = !isSpectating && String(p.id) === String(userId);
+        const serverCardsRaw = Array.isArray(p.cards) ? p.cards : [];
+        const serverCards = serverCardsRaw.map((c) => normalizeServerCard(c as Parameters<typeof normalizeServerCard>[0])).filter((c): c is Card => c !== null);
+        const hiddenOpponentCards: Card[] =
+          !isMe && incomingPhase !== "showdown" && p.isActive !== false
+            ? [{ suit: "hidden", value: "?" }, { suit: "hidden", value: "?" }]
+            : [];
+        const myCards = isMe
+          ? (serverCards.length > 0 ? serverCards : myCardsFromPrev)
+          : (serverCards.length > 0 ? serverCards : hiddenOpponentCards);
+        const serverInHand = p.isActive !== false;
+        return {
+          id: String(p.id),
+          name: p.name,
+          chips: p.chips ?? 1000,
+          bet: p.currentBet ?? 0,
+          position: p.position ?? index,
+          isActive: String(p.id) === currentTurnId,
+          isDealer: p.isDealer ?? false,
+          cards: myCards,
+          isConnected: p.isConnected !== false,
+          hasFolded: gameState.phase === "WAITING" ? false : !serverInHand,
+          isBot: false,
+          role: mapServerRoleToTableRole(p.role),
+          avatar: (p as { avatar?: string }).avatar,
+        };
       });
+      setPlayersState(mapped);
       if (isServerBotMode && gameState.currentTurn) {
         const isBotTurn = String(gameState.currentTurn).startsWith('bot_');
         setIsBotThinking(isBotTurn && gameState.phase !== 'SHOWDOWN');
