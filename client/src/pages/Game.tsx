@@ -273,6 +273,8 @@ export function Game() {
   const [, _setDealingCard] = useState<number | null>(null);
   const [roundPlayersActed, setRoundPlayersActed] = useState<Set<number>>(new Set());
   const [gameInitialized, setGameInitialized] = useState(false);
+  const serverBotPendingStateRef = useRef<typeof playersState | null>(null);
+  const serverBotLastHandIdRef = useRef<string | undefined>(undefined);
   const [handResult, setHandResult] = useState<"win" | "loss" | null>(null);
   const [_handResultData, setHandResultData] = useState<{ winnerName: string; handName: string } | null>(null);
 
@@ -1277,6 +1279,18 @@ export function Game() {
         const isBotTurn = String(gameState.currentTurn).startsWith('bot_');
         setIsBotThinking(isBotTurn && gameState.phase !== 'SHOWDOWN');
       }
+      // Server bot mode: simulate shuffle/deal animations on new hand
+      if (isServerBotMode && incomingPhase === 'preflop') {
+        const isNewHand = gameState.handId !== serverBotLastHandIdRef.current;
+        if (isNewHand) {
+          serverBotLastHandIdRef.current = gameState.handId;
+          serverBotPendingStateRef.current = mapped;
+          setDeck(generateDeck());
+          setPhase('init');
+          setGameInitialized(false);
+          return;
+        }
+      }
       setPot(gameState.pot ?? 0);
       setMinRaise((gameState as { minRaise?: number }).minRaise ?? 100);
       const phase = incomingPhase;
@@ -1527,7 +1541,16 @@ export function Game() {
     const t = setTimeout(() => {
       clearInterval(shuffleInterval);
       setPhase("deal");
-      dealCardsToPlayers(deck, playersState);
+      if (isServerBotMode && serverBotPendingStateRef.current) {
+        setPlayersState(serverBotPendingStateRef.current);
+        serverBotPendingStateRef.current = null;
+        setTimeout(() => {
+          setPhase("preflop");
+          setGameInitialized(true);
+        }, 1000);
+      } else {
+        dealCardsToPlayers(deck, playersState);
+      }
     }, 1500);
     return () => {
       clearInterval(shuffleInterval);
@@ -1549,7 +1572,6 @@ export function Game() {
   }, [socket]);
 
   useEffect(() => {
-    if (isServerBotMode) return; // Server handles timing for bot games
     if (!isMyTurn || !gameInitialized || phase === "init" || phase === "shuffle" || phase === "deal" || phase === "showdown") {
       setTimerActive(false);
       if (timerIntervalRef.current) {

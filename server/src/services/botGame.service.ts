@@ -12,6 +12,7 @@ export interface BotConfig {
 
 export class BotGameService {
   private static io: Server | null = null;
+  private static humanUserIds = new Map<string, string>();
 
   static setIo(io: Server) {
     this.io = io;
@@ -56,6 +57,15 @@ export class BotGameService {
     game.startHand();
     await activeGames.set(gameId, game);
 
+    this.humanUserIds.set(gameId, userId);
+
+    // If human is BB and acts first, send timer after animations settle
+    if (game.state.currentTurn === userId && this.io) {
+      setTimeout(() => {
+        this.io!.to(gameId).emit('TURN_TIMER', { gameId, timeLeft: 30 });
+      }, 3500);
+    }
+
     setTimeout(() => this.processBotTurn(gameId, bots), 3000);
 
     return gameId;
@@ -77,6 +87,8 @@ export class BotGameService {
           await activeGames.set(gameId, g);
           this.broadcastState(gameId, g);
           setTimeout(() => this.processBotTurn(gameId, bots), 3000);
+        } else {
+          this.humanUserIds.delete(gameId);
         }
       }, 6000);
       return;
@@ -136,6 +148,13 @@ export class BotGameService {
 
     await activeGames.set(gameId, game);
     this.broadcastState(gameId, game);
+
+    // Send timer to human when it's their turn
+    const humanUserId = this.humanUserIds.get(gameId);
+    const newState = game.state;
+    if (humanUserId && newState.currentTurn === humanUserId && this.io) {
+      this.io.to(gameId).emit('TURN_TIMER', { gameId, timeLeft: 30 });
+    }
 
     setTimeout(() => this.processBotTurn(gameId, bots), 2500);
   }
