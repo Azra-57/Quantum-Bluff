@@ -885,6 +885,10 @@
       "vegasPurple": "بنفسجي بأسلوب فيغاس",
       "darkBlue": "أزرق داكن"
     },
+    "themeLabel": "مظهر الواجهة",
+    "themeHint": "يُطبَّق على التطبيق بالكامل. يُحفَظ اختيارك على هذا الجهاز.",
+    "themeLight": "فاتح",
+    "themeDark": "داكن",
     "rateGameCta": "قيّم اللعبة"
   },
   "adminConsole": {

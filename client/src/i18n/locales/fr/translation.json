@@ -906,6 +906,10 @@
       "vegasPurple": "Violet style Vegas",
       "darkBlue": "Bleu foncé"
     },
+    "themeLabel": "Thème de l’interface",
+    "themeHint": "S’applique à toute l’application. Votre choix est enregistré sur cet appareil.",
+    "themeLight": "Clair",
+    "themeDark": "Sombre",
     "rateGameCta": "Noter le jeu"
   },
   "adminConsole": {

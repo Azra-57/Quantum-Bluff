@@ -906,6 +906,10 @@
       "vegasPurple": "Vegas purple",
       "darkBlue": "Deep blue"
     },
+    "themeLabel": "Interface theme",
+    "themeHint": "Applies to the whole app. Your choice is saved on this device.",
+    "themeLight": "Light",
+    "themeDark": "Dark",
     "rateGameCta": "Rate the game"
   },
   "adminConsole": {

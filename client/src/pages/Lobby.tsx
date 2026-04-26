@@ -34,6 +34,8 @@ import { apiUrl } from "../utils/apiBase";
 import { LobbyBlackjackMultiSection } from "../components/LobbyBlackjackMultiSection";
 import { DailyChallenges } from "../components/DailyChallenges";
 import { TournamentWidget } from '../components/TournamentWidget';
+import { lobbyGameClassNames } from "@/components";
+import { cn } from "../components/ui/utils";
 
 function readLobbyTabFromUrl(): "poker" | "minigames" | "blackjack" {
   if (typeof window === "undefined") return "poker";
@@ -403,42 +405,45 @@ export function Lobby() {
     <div
       className={`relative w-full min-h-screen overflow-hidden px-4 py-4 md:p-6 transition-[background-color] duration-700 ease-in-out ${
         lobbyMainTab === "poker"
-          ? "bg-[#070912]"
+          ? "bg-rose-100/80 dark:bg-[#0a0607]"
           : lobbyMainTab === "minigames"
-            ? "bg-[#03150f]"
-            : "bg-[#14080d]"
+            ? "bg-rose-50/90 dark:bg-[#0c0809]"
+            : "bg-rose-200/50 dark:bg-[#10060a]"
       }`}
     >
-      {/* Fond Texas Hold'em — violet / cyan / magenta */}
+      {/* Fond Texas — bordeaux / ambre */}
       <div
         className="pointer-events-none absolute inset-0 transition-opacity duration-700 ease-in-out"
         style={{ opacity: lobbyMainTab === "poker" ? 1 : 0 }}
         aria-hidden
       >
-        <div className="absolute -top-28 left-1/2 h-[38rem] w-[38rem] -translate-x-1/2 rounded-full bg-purple-700/25 blur-[120px]" />
-        <div className="absolute -left-20 top-1/3 h-80 w-80 rounded-full bg-cyan-500/10 blur-[90px]" />
-        <div className="absolute -right-24 bottom-0 h-96 w-96 rounded-full bg-fuchsia-500/15 blur-[110px]" />
+        <div className="absolute inset-0 opacity-25 dark:opacity-100">
+        <div className="absolute -top-28 left-1/2 h-[36rem] w-[36rem] -translate-x-1/2 rounded-full bg-amber-700/8 blur-[110px] dark:bg-amber-600/6" />
+        <div className="absolute -left-20 top-1/3 h-80 w-80 rounded-full bg-rose-400/6 blur-[90px] dark:bg-rose-900/15" />
+        <div className="absolute -right-24 bottom-0 h-96 w-96 rounded-full bg-red-900/10 blur-[100px] dark:bg-red-950/30" />
         <div
-          className="absolute inset-0 opacity-[0.07]"
+          className="absolute inset-0 opacity-[0.05]"
           style={{
             backgroundImage:
-              "radial-gradient(circle at 1px 1px, rgba(255,255,255,0.6) 1px, transparent 0)",
+              "radial-gradient(circle at 1px 1px, rgba(255,255,255,0.45) 1px, transparent 0)",
             backgroundSize: "22px 22px",
           }}
         />
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(168,85,247,0.08),transparent_55%),radial-gradient(ellipse_at_bottom,rgba(34,211,238,0.06),transparent_55%)]" />
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(180,100,100,0.08),transparent_55%),radial-gradient(ellipse_at_bottom,rgba(60,20,30,0.12),transparent_55%)] dark:bg-[radial-gradient(ellipse_at_top,rgba(180,100,100,0.04),transparent_55%),radial-gradient(ellipse_at_bottom,rgba(20,10,12,0.2),transparent_55%)]" />
+        </div>
       </div>
 
-      {/* Fond Mini-jeux — or, émeraude */}
+      {/* Fond Mini-jeux — or sur rouge (même famille que le reste) */}
       <div
         className="pointer-events-none absolute inset-0 transition-opacity duration-700 ease-in-out"
         style={{ opacity: lobbyMainTab === "minigames" ? 1 : 0 }}
         aria-hidden
       >
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_120%_80%_at_50%_-20%,rgba(5,80,55,0.55),transparent_50%),radial-gradient(ellipse_90%_70%_at_100%_50%,rgba(120,80,20,0.12),transparent_45%),linear-gradient(165deg,#031a14_0%,#041f18_40%,#020c09_100%)]" />
-        <div className="absolute -top-32 left-1/2 h-[36rem] w-[36rem] -translate-x-1/2 rounded-full bg-emerald-500/18 blur-[100px]" />
-        <div className="absolute -right-16 top-1/4 h-72 w-72 rounded-full bg-amber-500/12 blur-[90px]" />
-        <div className="absolute -bottom-20 left-0 h-96 w-96 rounded-full bg-teal-600/10 blur-[100px]" />
+        <div className="absolute inset-0 opacity-25 dark:opacity-100">
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_120%_80%_at_50%_-20%,rgba(150,50,50,0.2),transparent_50%),radial-gradient(ellipse_90%_70%_at_100%_50%,rgba(180,100,30,0.1),transparent_45%),linear-gradient(165deg,#fef2f2_0%,#ffe4e6_40%,#fff1f2_100%)] dark:bg-[radial-gradient(ellipse_120%_80%_at_50%_-20%,rgba(80,20,25,0.5),transparent_50%),radial-gradient(ellipse_90%_70%_at_100%_50%,rgba(100,50,20,0.2),transparent_45%),linear-gradient(165deg,#1a0a0c_0%,#0f0506_40%,#080203_100%)]" />
+        <div className="absolute -top-32 left-1/2 h-[36rem] w-[36rem] -translate-x-1/2 rounded-full bg-amber-700/10 blur-[100px] dark:bg-amber-800/6" />
+        <div className="absolute -right-16 top-1/4 h-72 w-72 rounded-full bg-rose-400/8 blur-[90px] dark:bg-red-900/10" />
+        <div className="absolute -bottom-20 left-0 h-96 w-96 rounded-full bg-red-200/8 blur-[100px] dark:bg-red-950/25" />
         <div
           className="absolute inset-0 opacity-[0.09]"
           style={{
@@ -454,26 +459,29 @@ export function Lobby() {
           }}
         />
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_100%,rgba(180,140,40,0.07),transparent_55%)]" />
+        </div>
       </div>
 
-      {/* Fond Blackjack — bordeaux / rose / ardoise */}
+      {/* Fond Blackjack — velours + ambre */}
       <div
         className="pointer-events-none absolute inset-0 transition-opacity duration-700 ease-in-out"
         style={{ opacity: lobbyMainTab === "blackjack" ? 1 : 0 }}
         aria-hidden
       >
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_100%_70%_at_50%_-10%,rgba(190,24,93,0.22),transparent_52%),radial-gradient(ellipse_80%_55%_at_100%_40%,rgba(30,10,24,0.85),transparent_50%),linear-gradient(165deg,#1a0a12_0%,#120810_45%,#080406_100%)]" />
-        <div className="absolute -top-28 left-1/3 h-[34rem] w-[34rem] rounded-full bg-rose-600/14 blur-[110px]" />
-        <div className="absolute -right-20 top-1/3 h-80 w-80 rounded-full bg-fuchsia-900/20 blur-[95px]" />
-        <div className="absolute bottom-0 left-0 h-72 w-72 rounded-full bg-rose-950/40 blur-[90px]" />
+        <div className="absolute inset-0 opacity-25 dark:opacity-100">
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_100%_70%_at_50%_-8%,rgba(120,50,30,0.12),transparent_52%),radial-gradient(ellipse_80%_55%_at_100%_40%,rgba(15,10,12,0.75),transparent_50%),linear-gradient(165deg,#0c0a0a_0%,#0a0808_45%,#050403_100%)]" />
+        <div className="absolute -top-28 left-1/3 h-[34rem] w-[34rem] rounded-full bg-amber-800/10 blur-[110px] dark:bg-amber-900/6" />
+        <div className="absolute -right-20 top-1/3 h-80 w-80 rounded-full bg-red-800/8 blur-[95px] dark:bg-red-950/20" />
+        <div className="absolute bottom-0 left-0 h-72 w-72 rounded-full bg-rose-300/8 blur-[90px] dark:bg-red-950/35" />
         <div
-          className="absolute inset-0 opacity-[0.07]"
+          className="absolute inset-0 opacity-[0.05]"
           style={{
             backgroundImage:
-              "radial-gradient(circle at 1px 1px, rgba(251,113,133,0.4) 1px, transparent 0)",
+              "radial-gradient(circle at 1px 1px, rgba(200,180,150,0.2) 1px, transparent 0)",
             backgroundSize: "22px 22px",
           }}
         />
+        </div>
       </div>
 
       <div className="relative z-10 w-full min-w-0">
@@ -483,27 +491,15 @@ export function Lobby() {
 
           {/* Côté Gauche (Logo + Titre) */}
           <div ref={tourRefHeader} className="flex w-full shrink-0 items-center gap-4 sm:w-auto">
-            <QuantumBluffLogo className="w-12 h-12 md:w-16 md:h-16 shrink-0" />
+            <QuantumBluffLogo className="h-12 w-12 shrink-0 md:h-14 md:w-14" />
             <div className="flex-1 min-w-0">
               <h1
-                className={`truncate text-2xl font-bold transition-colors duration-700 md:text-4xl ${
-                  lobbyMainTab === "poker"
-                    ? "text-purple-400"
-                    : lobbyMainTab === "minigames"
-                      ? "bg-gradient-to-r from-amber-100 via-amber-300 to-emerald-200 bg-clip-text text-transparent"
-                      : "bg-gradient-to-r from-rose-200 via-fuchsia-200 to-slate-200 bg-clip-text text-transparent"
-                }`}
+                className="truncate text-2xl font-semibold tracking-tight text-rose-950 transition-colors duration-700 dark:text-rose-100 md:text-3xl"
               >
                 {t('lobby.title')}
               </h1>
               <p
-                className={`truncate text-sm transition-colors duration-700 md:text-base ${
-                  lobbyMainTab === "poker"
-                    ? "text-gray-400"
-                    : lobbyMainTab === "minigames"
-                      ? "text-emerald-200/65"
-                      : "text-rose-200/65"
-                }`}
+                className="truncate text-sm text-rose-800/80 transition-colors duration-700 dark:text-rose-400/90 md:text-base"
               >
                 {t('lobby.welcome', { username: username || 'Joueur' })}
               </p>
@@ -522,7 +518,7 @@ export function Lobby() {
         {/* Modal Créer un serveur - FIX MOBILE SCROLL */}
         {showCreateModal && (
           <div className="fixed inset-0 z-[100] flex items-start md:items-center justify-center overflow-y-auto p-4" onClick={() => setShowCreateModal(false)}>
-            <div className="bg-slate-800 border border-green-500/50 rounded-2xl shadow-xl max-w-md w-full mx-2 p-6 my-auto" onClick={(e) => e.stopPropagation()}>
+            <div className="my-auto mx-2 w-full max-w-md rounded-xl border border-zinc-700/60 bg-zinc-950/95 p-6 shadow-xl ring-1 ring-black/30" onClick={(e) => e.stopPropagation()}>
               <div className="flex items-center justify-between mb-6">
                 <h3 className="text-xl font-bold text-white">{t('lobby.createServerTitle')}</h3>
                 <button type="button" onClick={() => setShowCreateModal(false)} className="text-slate-400 hover:text-white p-1" aria-label={t('common.close')}>
@@ -537,11 +533,12 @@ export function Lobby() {
                   <button
                     type="button"
                     onClick={() => setCreateVisibility('PUBLIC')}
-                    className={`flex items-center justify-center gap-2 py-3 px-4 rounded-xl font-semibold transition-all border-2 ${
-                      createVisibility === 'PUBLIC'
-                        ? 'bg-green-600/20 border-green-500 text-green-400'
-                        : 'bg-slate-700 border-slate-600 text-slate-300 hover:border-slate-500'
-                    }`}
+                    className={cn(
+                      "flex items-center justify-center gap-2 rounded-lg border px-4 py-3 text-sm font-medium transition-all",
+                      createVisibility === "PUBLIC"
+                        ? "border-amber-700/45 bg-amber-950/40 text-amber-100"
+                        : "border-zinc-600 bg-zinc-800/80 text-zinc-300 hover:border-zinc-500"
+                    )}
                     aria-label={t('lobby.public')}
                   >
                     <Globe className="w-5 h-5" />
@@ -550,11 +547,12 @@ export function Lobby() {
                   <button
                     type="button"
                     onClick={() => setCreateVisibility('PRIVATE')}
-                    className={`flex items-center justify-center gap-2 py-3 px-4 rounded-xl font-semibold transition-all border-2 ${
-                      createVisibility === 'PRIVATE'
-                        ? 'bg-purple-600/20 border-purple-500 text-purple-400'
-                        : 'bg-slate-700 border-slate-600 text-slate-300 hover:border-slate-500'
-                    }`}
+                    className={cn(
+                      "flex items-center justify-center gap-2 rounded-lg border px-4 py-3 text-sm font-medium transition-all",
+                      createVisibility === "PRIVATE"
+                        ? "border-zinc-500 bg-zinc-800/90 text-zinc-100"
+                        : "border-zinc-600 bg-zinc-800/80 text-zinc-300 hover:border-zinc-500"
+                    )}
                     aria-label={t('lobby.private')}
                   >
                     <Lock className="w-5 h-5" />
@@ -612,11 +610,12 @@ export function Lobby() {
                         key={n}
                         type="button"
                         onClick={() => setCreateMaxPlayers(n)}
-                        className={`flex-1 py-2 rounded-lg font-bold transition-all ${
+                        className={cn(
+                          "flex-1 rounded-lg py-2 text-sm font-semibold transition-all",
                           createMaxPlayers === n
-                            ? 'bg-green-600 text-white'
-                            : 'bg-slate-700 text-slate-300 hover:bg-slate-600'
-                        }`}
+                            ? "border border-amber-700/50 bg-amber-950/50 text-amber-100"
+                            : "border border-zinc-700 bg-zinc-800 text-zinc-300 hover:bg-zinc-700"
+                        )}
                         aria-label={`${n} ${t('lobby.players')}`}
                       >
                         {n}
@@ -711,7 +710,10 @@ export function Lobby() {
                 type="button"
                 onClick={handleCreateServer}
                 disabled={creating || isMinBalanceInvalid}
-                className="w-full py-3 md:py-4 rounded-xl bg-green-600 hover:bg-green-500 disabled:bg-slate-600 disabled:cursor-not-allowed text-white font-bold text-lg transition flex items-center justify-center gap-2"
+                className={cn(
+                  lobbyGameClassNames.cta,
+                  "text-base disabled:cursor-not-allowed disabled:opacity-50"
+                )}
                 aria-label={t('lobby.validateCreate')}
               >
                 {creating && <Loader2 className="w-5 h-5 animate-spin" />}
@@ -726,13 +728,7 @@ export function Lobby() {
           {/* Colonne jeux : onglets au-dessus du contenu uniquement (pas au-dessus défis / amis) */}
           <div className="md:col-span-2 lg:col-span-2 space-y-6">
             <nav
-              className={`flex w-full overflow-x-auto scrollbar-hide gap-1.5 rounded-2xl border p-1.5 shadow-2xl backdrop-blur-md transition-[border-color,background-color] duration-700 md:gap-2 md:p-2 ${
-                lobbyMainTab === "poker"
-                  ? "border-white/10 bg-slate-950/75"
-                  : lobbyMainTab === "minigames"
-                    ? "border-amber-500/25 bg-emerald-950/70"
-                    : "border-rose-500/35 bg-rose-950/75"
-              }`}
+              className={lobbyGameClassNames.tabNav}
               role="tablist"
               aria-label="Game sections"
             >
@@ -741,71 +737,77 @@ export function Lobby() {
                 role="tab"
                 aria-selected={lobbyMainTab === "poker"}
                 onClick={() => setMainTab("poker")}
-                className={`relative flex min-h-[3rem] flex-1 flex-col items-center justify-center gap-1 rounded-xl px-3 py-2.5 text-center transition-all duration-500 md:min-h-0 md:flex-row md:gap-2 md:py-3 ${
-                  lobbyMainTab === "poker"
-                    ? "bg-gradient-to-br from-green-500/40 via-emerald-600/25 to-slate-900/60 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_0_24px_rgba(34,197,94,0.15)] ring-1 ring-green-400/45"
-                    : "text-slate-500 hover:bg-white/[0.06] hover:text-slate-300"
-                }`}
+                className={cn(
+                  lobbyGameClassNames.tabButton,
+                  lobbyMainTab === "poker" && lobbyGameClassNames.tabButtonActive
+                )}
               >
                 <Spade
-                  className={`h-5 w-5 shrink-0 md:h-6 md:w-6 ${lobbyMainTab === "poker" ? "text-green-200 drop-shadow-[0_0_8px_rgba(74,222,128,0.5)]" : ""}`}
+                  className={cn(
+                    "h-5 w-5 shrink-0 md:h-6 md:w-6",
+                    lobbyMainTab === "poker" ? "text-amber-200/90" : "text-zinc-500"
+                  )}
                   strokeWidth={2.2}
                   aria-hidden
                 />
-                <span className="font-serif text-xs font-bold tracking-wide md:text-sm">Poker</span>
+                <span className={lobbyGameClassNames.tabLabel}>Poker</span>
               </button>
-              <div className="hidden w-px self-stretch bg-slate-600/40 md:block" aria-hidden />
+              <div className={lobbyGameClassNames.tabSeparator} aria-hidden />
               <button
                 type="button"
                 role="tab"
                 aria-selected={lobbyMainTab === "minigames"}
                 onClick={() => setMainTab("minigames")}
-                className={`relative flex min-h-[3rem] flex-1 flex-col items-center justify-center gap-1 rounded-xl px-3 py-2.5 text-center transition-all duration-500 md:min-h-0 md:flex-row md:gap-2 md:py-3 ${
-                  lobbyMainTab === "minigames"
-                    ? "bg-gradient-to-br from-amber-500/35 via-amber-900/30 to-emerald-950/70 text-amber-50 shadow-[inset_0_1px_0_rgba(255,255,255,0.15),0_0_28px_rgba(245,158,11,0.18)] ring-1 ring-amber-400/50"
-                    : "text-slate-500 hover:bg-white/[0.06] hover:text-slate-300"
-                }`}
+                className={cn(
+                  lobbyGameClassNames.tabButton,
+                  lobbyMainTab === "minigames" && lobbyGameClassNames.tabButtonActive
+                )}
               >
                 <Sparkles
-                  className={`h-5 w-5 shrink-0 md:h-6 md:w-6 ${lobbyMainTab === "minigames" ? "text-amber-200 drop-shadow-[0_0_10px_rgba(251,191,36,0.45)]" : ""}`}
+                  className={cn(
+                    "h-5 w-5 shrink-0 md:h-6 md:w-6",
+                    lobbyMainTab === "minigames" ? "text-amber-200/90" : "text-zinc-500"
+                  )}
                   strokeWidth={2.2}
                   aria-hidden
                 />
-                <span className="font-serif text-xs font-bold tracking-wide md:text-sm">Mini-games</span>
+                <span className={lobbyGameClassNames.tabLabel}>Mini-games</span>
               </button>
-              <div className="hidden w-px self-stretch bg-slate-600/40 md:block" aria-hidden />
+              <div className={lobbyGameClassNames.tabSeparator} aria-hidden />
               <button
                 type="button"
                 role="tab"
                 aria-selected={lobbyMainTab === "blackjack"}
                 onClick={() => setMainTab("blackjack")}
-                className={`relative flex min-h-[3rem] flex-1 flex-col items-center justify-center gap-1 rounded-xl px-3 py-2.5 text-center transition-all duration-500 md:min-h-0 md:flex-row md:gap-2 md:py-3 ${
-                  lobbyMainTab === "blackjack"
-                    ? "bg-gradient-to-br from-rose-600/40 via-rose-950/50 to-slate-950/80 text-rose-50 shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_0_26px_rgba(244,63,94,0.2)] ring-1 ring-rose-400/45"
-                    : "text-slate-500 hover:bg-white/[0.06] hover:text-slate-300"
-                }`}
+                className={cn(
+                  lobbyGameClassNames.tabButton,
+                  lobbyMainTab === "blackjack" && lobbyGameClassNames.tabButtonActive
+                )}
               >
                 <Club
-                  className={`h-5 w-5 shrink-0 md:h-6 md:w-6 ${lobbyMainTab === "blackjack" ? "text-rose-200 drop-shadow-[0_0_10px_rgba(251,113,133,0.45)]" : ""}`}
+                  className={cn(
+                    "h-5 w-5 shrink-0 md:h-6 md:w-6",
+                    lobbyMainTab === "blackjack" ? "text-amber-200/90" : "text-zinc-500"
+                  )}
                   strokeWidth={2.2}
                   aria-hidden
                 />
-                <span className="font-serif text-xs font-bold tracking-wide md:text-sm">Blackjack</span>
+                <span className={lobbyGameClassNames.tabLabel}>Blackjack</span>
               </button>
             </nav>
 
           {lobbyMainTab === "poker" && (
             <div className="space-y-6">
               {/* Section Jouer contre Bot */}
-              <div ref={tourRefBot} className="bg-slate-800 rounded-2xl p-6 border border-purple-500">
-                <h2 className="text-2xl text-white font-bold flex items-center gap-3 mb-4">
-                  <Bot className="w-8 h-8 text-purple-400"/>
+              <div ref={tourRefBot} className={lobbyGameClassNames.gameBlock}>
+                <h2 className={lobbyGameClassNames.gameBlockTitle}>
+                  <Bot className={lobbyGameClassNames.gameBlockIcon} />
                   {t('lobby.playBot')}
                 </h2>
 
                 <button
                   onClick={handlePlayBot}
-                  className="w-full bg-purple-600 hover:bg-purple-500 text-white font-bold py-3 md:py-4 rounded-xl transition"
+                  className={lobbyGameClassNames.cta}
                   aria-label={t('lobby.configureAndPlay')}
                 >
                   {t('lobby.configureAndPlay')}
@@ -813,9 +815,9 @@ export function Lobby() {
               </div>
 
               {/* Section Serveur Multi-joueurs */}
-              <div ref={tourRefMultiplayer} className="bg-slate-800 rounded-2xl p-6 border border-green-500">
-                <h2 className="text-2xl text-white font-bold flex items-center gap-3 mb-4">
-                  <Server className="w-8 h-8 text-green-400"/>
+              <div ref={tourRefMultiplayer} className={lobbyGameClassNames.gameBlock}>
+                <h2 className={lobbyGameClassNames.gameBlockTitle}>
+                  <Server className={lobbyGameClassNames.gameBlockIcon} />
                   {t('lobby.multiplayerServers')}
                 </h2>
 
@@ -823,7 +825,10 @@ export function Lobby() {
                   <button
                     onClick={openCreateModal}
                     disabled={!userId || creating}
-                    className="w-full bg-green-600 hover:bg-green-500 disabled:bg-slate-600 disabled:cursor-not-allowed text-white font-bold py-3 md:py-4 rounded-xl transition flex items-center justify-center gap-2"
+                    className={cn(
+                      lobbyGameClassNames.ctaSecondary,
+                      "flex items-center justify-center gap-2 disabled:cursor-not-allowed disabled:opacity-50"
+                    )}
                     aria-label={t('lobby.createNewServer')}
                   >
                     {creating ? <Loader2 className="w-5 h-5 animate-spin" /> : null}
@@ -831,8 +836,8 @@ export function Lobby() {
                   </button>
 
                   {/* Salles d'attente */}
-                  <div ref={tourRefWaiting} className="bg-slate-700/50 p-4 rounded-xl mb-4">
-                    <p className="text-gray-300 text-sm font-semibold mb-2">{t('lobby.waitingRooms')}</p>
+                  <div ref={tourRefWaiting} className={cn(lobbyGameClassNames.subPanel, "mb-4")}>
+                    <p className={lobbyGameClassNames.subPanelTitle}>{t('lobby.waitingRooms')}</p>
                     {roomsLoading && roomsMemo.length === 0 ? (
                       <p className="text-gray-500 text-center py-2 flex items-center justify-center gap-2">
                         <Loader2 className="w-4 h-4 animate-spin" /> {t('common.loading')}
@@ -850,24 +855,24 @@ export function Lobby() {
                           return (
                           <li
                             key={room.id}
-                            className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 sm:gap-3 bg-slate-800/60 backdrop-blur-sm rounded-lg px-3 py-2.5 border border-slate-600"
+                            className={lobbyGameClassNames.roomRow}
                           >
                             <div className="min-w-0 flex-1">
                               <div className="flex items-center gap-2 flex-wrap">
                                 <p className="text-white font-medium truncate">{room.name}</p>
                                 {isPrivate ? (
-                                  <span className="flex items-center gap-1 bg-purple-600/30 text-purple-300 text-[10px] font-semibold px-1.5 py-0.5 rounded-full border border-purple-500/40 shrink-0">
+                                  <span className={cn(lobbyGameClassNames.badgeNeutral, "shrink-0")}>
                                     <Lock className="w-2.5 h-2.5" />
                                     {t('lobby.private')}
                                   </span>
                                 ) : (
-                                  <span className="flex items-center gap-1 bg-green-600/30 text-green-300 text-[10px] font-semibold px-1.5 py-0.5 rounded-full border border-green-500/40 shrink-0">
+                                  <span className={cn(lobbyGameClassNames.badgeNeutral, "shrink-0")}>
                                     <Globe className="w-2.5 h-2.5" />
                                     {t('lobby.public')}
                                   </span>
                                 )}
                                 {room.turbo ? (
-                                  <span className="flex shrink-0 items-center gap-0.5 rounded-full border border-amber-500/50 bg-amber-600/25 px-1.5 py-0.5 text-[10px] font-semibold text-amber-200">
+                                  <span className={cn(lobbyGameClassNames.badgeAccent, "shrink-0")}>
                                     <Zap className="h-2.5 w-2.5" />
                                     {t("lobby.turboBadge")}
                                   </span>
@@ -882,7 +887,7 @@ export function Lobby() {
                                 <button
                                   type="button"
                                   onClick={() => handleDeleteRoom(room.id)}
-                                  className="bg-red-600 hover:bg-red-500 text-white text-xs font-semibold px-2 py-1 rounded-lg transition flex items-center gap-1"
+                                  className={lobbyGameClassNames.btnDanger}
                                   aria-label={t('lobby.deleteServer')}
                                 >
                                   <Trash2 className="w-3 h-3" />
@@ -890,14 +895,17 @@ export function Lobby() {
                                 </button>
                               )}
                               {isFull ? (
-                                <span className="text-gray-500 text-xs font-semibold px-3 py-1.5 bg-slate-700 rounded-lg cursor-not-allowed">
+                                <span className={lobbyGameClassNames.pillDisabled}>
                                   {t('lobby.roomFull')}
                                 </span>
                               ) : isPrivate && !isHost ? (
                                 <button
                                   onClick={() => handleRequestJoin(room.id)}
                                   disabled={requestingRoom === room.id}
-                                  className="shrink-0 bg-purple-600 hover:bg-purple-500 disabled:bg-purple-800 disabled:cursor-not-allowed text-white text-sm font-semibold px-3 py-1.5 rounded-lg transition flex items-center gap-1.5"
+                                  className={cn(
+                                    lobbyGameClassNames.btnJoinAlt,
+                                    "flex items-center gap-1.5 disabled:cursor-not-allowed disabled:opacity-60"
+                                  )}
                                   aria-label={t('lobby.requestJoin')}
                                 >
                                   {requestingRoom === room.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Lock className="w-3.5 h-3.5" />}
@@ -906,7 +914,7 @@ export function Lobby() {
                               ) : (
                                 <button
                                   onClick={() => handleJoinRoom(room.id)}
-                                  className="shrink-0 bg-blue-600 hover:bg-blue-500 text-white text-sm font-semibold px-3 py-1.5 rounded-lg transition"
+                                  className={lobbyGameClassNames.btnJoin}
                                   aria-label={t('lobby.join')}
                                 >
                                   {t('lobby.join')}
@@ -920,8 +928,8 @@ export function Lobby() {
                   </div>
 
                   {/* Parties en cours */}
-                  <div ref={tourRefGames} className="bg-slate-700/50 p-4 rounded-xl">
-                    <p className="text-gray-300 text-sm font-semibold mb-2">{t('lobby.gamesInProgress')}</p>
+                  <div ref={tourRefGames} className={lobbyGameClassNames.subPanel}>
+                    <p className={lobbyGameClassNames.subPanelTitle}>{t('lobby.gamesInProgress')}</p>
                     {gamesLoading && gamesMemo.length === 0 ? (
                       <p className="text-gray-500 text-center py-2 flex items-center justify-center gap-2">
                         <Loader2 className="w-4 h-4 animate-spin" /> {t('common.loading')}
@@ -933,7 +941,7 @@ export function Lobby() {
                         {gamesMemo.map((g) => (
                           <li
                             key={g.gameId}
-                            className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 sm:gap-3 bg-slate-800/60 backdrop-blur-sm rounded-lg px-3 py-2.5 border border-slate-600"
+                            className={lobbyGameClassNames.roomRow}
                           >
                             <div className="min-w-0 flex-1">
                               <p className="text-white font-medium truncate">{g.roomName}</p>
@@ -945,7 +953,7 @@ export function Lobby() {
                               {g.canJoin && (
                                 <button
                                   onClick={() => handleJoinGame(g.gameId)}
-                                  className="shrink-0 bg-blue-600 hover:bg-blue-500 text-white text-sm font-semibold px-3 py-1.5 rounded-lg transition"
+                                  className={lobbyGameClassNames.btnJoin}
                                   aria-label={t('lobby.join')}
                                 >
                                   {t('lobby.join')}
@@ -953,7 +961,7 @@ export function Lobby() {
                               )}
                               <button
                                 onClick={() => handleSpectateGame(g.gameId)}
-                                className="shrink-0 bg-amber-600 hover:bg-amber-500 text-white text-sm font-semibold px-3 py-1.5 rounded-lg transition flex items-center gap-1.5"
+                                className={cn(lobbyGameClassNames.btnSpectate, "flex items-center gap-1.5")}
                                 aria-label={t('lobby.spectate')}
                               >
                                 <Eye className="w-3.5 h-3.5" />
@@ -975,36 +983,32 @@ export function Lobby() {
 
           {/* Onglet Mini-jeux - CONDITIONAL RENDER */}
           {lobbyMainTab === "minigames" && (
-            <div className="grid grid-cols-1 gap-3 md:gap-6 sm:grid-cols-2">
-              <div className="rounded-2xl border border-green-500 bg-slate-800 p-6">
-                <h2 className="mb-4 flex items-center gap-3 text-2xl font-bold text-white">
-                  <Disc className="h-8 w-8 shrink-0 text-green-400" strokeWidth={2.2} aria-hidden />
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:gap-6">
+              <div className={lobbyGameClassNames.minigameCard}>
+                <h2 className={lobbyGameClassNames.gameBlockTitle}>
+                  <Disc className={lobbyGameClassNames.gameBlockIcon} strokeWidth={2.2} aria-hidden />
                   {t("minigames.rouletteTitle")}
                 </h2>
-                <p className="mb-4 text-sm leading-relaxed text-gray-400">
-                  {t("minigames.rouletteBlurb")}
-                </p>
+                <p className={lobbyGameClassNames.gameBlockBody}>{t("minigames.rouletteBlurb")}</p>
                 <button
                   type="button"
                   onClick={() => navigate("/minigames?game=roulette")}
-                  className="w-full rounded-xl bg-green-600 py-3 md:py-4 text-base font-bold text-white transition hover:bg-green-500"
+                  className={lobbyGameClassNames.cta}
                   aria-label={t("minigames.play")}
                 >
                   {t("minigames.play")}
                 </button>
               </div>
-              <div className="rounded-2xl border border-blue-900/90 bg-gradient-to-br from-slate-900 via-[#0a1522] to-[#030910] p-6 shadow-[inset_0_1px_0_rgba(30,58,138,0.12)]">
-                <h2 className="mb-4 flex items-center gap-3 text-2xl font-bold text-white">
-                  <SquareStack className="h-8 w-8 shrink-0 text-blue-500" strokeWidth={2.2} aria-hidden />
+              <div className={lobbyGameClassNames.minigameCard}>
+                <h2 className={lobbyGameClassNames.gameBlockTitle}>
+                  <SquareStack className={lobbyGameClassNames.gameBlockIcon} strokeWidth={2.2} aria-hidden />
                   {t("minigames.slotTitle")}
                 </h2>
-                <p className="mb-4 text-sm leading-relaxed text-slate-500">
-                  {t("minigames.slotBlurb")}
-                </p>
+                <p className={lobbyGameClassNames.gameBlockBody}>{t("minigames.slotBlurb")}</p>
                 <button
                   type="button"
                   onClick={() => navigate("/minigames?game=slots")}
-                  className="w-full rounded-xl bg-blue-800 py-3 md:py-4 text-base font-bold text-white transition hover:bg-blue-700"
+                  className={lobbyGameClassNames.cta}
                   aria-label={t("minigames.play")}
                 >
                   {t("minigames.play")}
@@ -1016,21 +1020,21 @@ export function Lobby() {
           {/* Onglet Blackjack - CONDITIONAL RENDER */}
           {lobbyMainTab === "blackjack" && (
             <div className="space-y-6">
-              <div className="rounded-2xl border border-amber-500/25 bg-slate-800 p-6 shadow-lg shadow-black/20">
-                <h2 className="mb-4 flex items-center gap-3 text-2xl font-bold text-white">
-                  <Club className="h-8 w-8 text-amber-400" aria-hidden />
+              <div className={lobbyGameClassNames.gameBlock}>
+                <h2 className={lobbyGameClassNames.gameBlockTitle}>
+                  <Club className={lobbyGameClassNames.gameBlockIcon} aria-hidden />
                   {t("lobby.blackjackTitle")}
                 </h2>
-                <p className="mb-4 max-w-xl text-sm leading-relaxed text-gray-400">{t("lobby.blackjackIntro")}</p>
+                <p className="mb-4 max-w-xl text-sm leading-relaxed text-zinc-400">{t("lobby.blackjackIntro")}</p>
                 <button
                   type="button"
                   onClick={() => navigate("/blackjack")}
-                  className="w-full rounded-xl bg-amber-600 py-3 md:py-4 font-bold text-white transition hover:bg-amber-500"
+                  className={lobbyGameClassNames.cta}
                   aria-label={t("lobby.blackjackPlay")}
                 >
                   {t("lobby.blackjackPlay")}
                 </button>
-                <p className="mt-3 text-center text-xs leading-relaxed text-gray-500">{t("lobby.blackjackSoloHint")}</p>
+                <p className="mt-3 text-center text-xs leading-relaxed text-zinc-500">{t("lobby.blackjackSoloHint")}</p>
               </div>
               <LobbyBlackjackMultiSection active={lobbyMainTab === "blackjack"} />
             </div>
@@ -1062,7 +1066,7 @@ export function Lobby() {
             setLobbyTourOpen(true);
           }
         }}
-        className="fixed bottom-5 left-5 z-[260] flex h-12 w-12 items-center justify-center rounded-full border-2 border-purple-400/90 bg-purple-950/95 text-lg font-bold text-purple-100 shadow-xl backdrop-blur-sm transition hover:border-purple-300 hover:bg-purple-800/95 focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900"
+        className="fixed bottom-5 left-5 z-[260] flex h-11 w-11 items-center justify-center rounded-lg border border-zinc-600/60 bg-zinc-950/95 text-sm font-semibold text-zinc-200 shadow-sm backdrop-blur-sm transition hover:border-amber-800/50 hover:bg-zinc-900 hover:text-amber-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-700/50 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-950"
         aria-label={t('lobby.help.openAria')}
         title={t('lobby.help.openAria')}
       >

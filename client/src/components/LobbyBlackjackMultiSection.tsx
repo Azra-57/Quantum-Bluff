@@ -19,6 +19,8 @@ import { useUser } from "../hooks/useUser";
 import { useSocket } from "../hooks/useSocket";
 import { useGetFriendsQuery } from "../services/api";
 import { apiUrl } from "../utils/apiBase";
+import { lobbyGameClassNames } from "@/components";
+import { cn } from "./ui/utils";
 import {
   getDisplayedBlackjackMaxBet,
   refreshGamificationFromServer,
@@ -343,7 +345,7 @@ export function LobbyBlackjackMultiSection({ active }: LobbyBlackjackMultiSectio
 
     return (
       <div className="space-y-4">
-        <div className="rounded-2xl border border-amber-500/25 bg-slate-800 p-6 shadow-lg shadow-black/20">
+        <div className={lobbyGameClassNames.gameBlock}>
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <button
               type="button"
@@ -374,18 +376,18 @@ export function LobbyBlackjackMultiSection({ active }: LobbyBlackjackMultiSectio
 
           <div className="mb-4 flex flex-wrap items-start justify-between gap-4">
             <div className="flex min-w-0 items-start gap-3">
-              <Club className="h-9 w-9 shrink-0 text-amber-400" aria-hidden />
+              <Club className="h-9 w-9 shrink-0 text-amber-200/85" aria-hidden />
               <div className="min-w-0">
-                <h2 className="text-2xl font-bold text-white">{roomDetail.name}</h2>
-                <p className="mt-1 text-sm leading-relaxed text-gray-400">{t("lobby.blackjackIntro")}</p>
+                <h2 className="text-2xl font-semibold text-zinc-100">{roomDetail.name}</h2>
+                <p className="mt-1 text-sm leading-relaxed text-zinc-400">{t("lobby.blackjackIntro")}</p>
                 <div className="mt-2 flex flex-wrap items-center gap-2">
                   {isPrivate ? (
-                    <span className="inline-flex items-center gap-1 rounded-full border border-purple-500/40 bg-purple-600/30 px-2 py-0.5 text-[10px] font-semibold text-purple-200">
+                    <span className={lobbyGameClassNames.badgeNeutral}>
                       <Lock className="h-2.5 w-2.5" />
                       {t("lobby.private")}
                     </span>
                   ) : (
-                    <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/40 bg-emerald-600/20 px-2 py-0.5 text-[10px] font-semibold text-emerald-200">
+                    <span className={lobbyGameClassNames.badgeNeutral}>
                       <Globe className="h-2.5 w-2.5" />
                       {t("lobby.public")}
                     </span>
@@ -399,9 +401,9 @@ export function LobbyBlackjackMultiSection({ active }: LobbyBlackjackMultiSectio
             </div>
           </div>
 
-          <div className="rounded-xl bg-slate-700/50 p-4">
+          <div className={lobbyGameClassNames.subPanel}>
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-              <p className="text-sm font-semibold text-gray-300">{t("lobby.waitingRooms")}</p>
+              <p className="text-sm font-medium text-zinc-400">{t("lobby.waitingRooms")}</p>
               {roomDetail.seats.length > 0 ? (
                 <p className="text-xs text-gray-500">
                   {t("lobby.playersCount", {
@@ -421,7 +423,7 @@ export function LobbyBlackjackMultiSection({ active }: LobbyBlackjackMultiSectio
                   .map((s) => (
                     <li
                       key={s.id}
-                      className="flex items-center justify-between gap-3 rounded-lg border border-slate-600 bg-slate-800/70 px-3 py-2.5"
+                      className={cn(lobbyGameClassNames.roomRow, "sm:flex-row")}
                     >
                       <div className="min-w-0">
                         <p className="truncate font-medium text-white">
@@ -435,11 +437,12 @@ export function LobbyBlackjackMultiSection({ active }: LobbyBlackjackMultiSectio
                         <p className="text-xs text-gray-500">{t("bjMulti.seatPosition", { n: s.position + 1 })}</p>
                       </div>
                       <span
-                        className={`shrink-0 rounded-lg px-2.5 py-1 text-xs font-semibold ${
+                        className={cn(
+                          "shrink-0 rounded-md px-2.5 py-1 text-xs font-medium",
                           s.isReady
-                            ? "border border-emerald-500/40 bg-emerald-600/25 text-emerald-200"
-                            : "border border-amber-500/40 bg-amber-600/20 text-amber-200"
-                        }`}
+                            ? "border border-zinc-600 bg-zinc-800/80 text-zinc-200"
+                            : "border border-amber-800/50 bg-amber-950/40 text-amber-200/90"
+                        )}
                       >
                         {s.isReady ? t("bjMulti.ready") : t("bjMulti.notReady")}
                       </span>
@@ -469,11 +472,12 @@ export function LobbyBlackjackMultiSection({ active }: LobbyBlackjackMultiSectio
                         type="button"
                         disabled={invitedFriendIds.includes(friend.id)}
                         onClick={() => inviteFriendToTable(roomDetail.id, friend.id)}
-                        className={`shrink-0 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                        className={cn(
+                          "shrink-0 rounded-md px-3 py-1.5 text-xs font-medium transition",
                           invitedFriendIds.includes(friend.id)
-                            ? "cursor-not-allowed bg-emerald-800/50 text-emerald-200"
-                            : "bg-amber-600 text-white hover:bg-amber-500"
-                        }`}
+                            ? "cursor-not-allowed border border-zinc-700 bg-zinc-800 text-zinc-400"
+                            : "border border-amber-700/50 bg-amber-900/50 text-amber-100 hover:bg-amber-800/50"
+                        )}
                       >
                         {invitedFriendIds.includes(friend.id) ? t("bjMulti.invited") : t("bjMulti.invite")}
                       </button>
@@ -485,7 +489,7 @@ export function LobbyBlackjackMultiSection({ active }: LobbyBlackjackMultiSectio
           )}
 
           {roomDetail.seats.length === 1 && mySeat ? (
-            <p className="mt-3 text-center text-xs text-emerald-200/90">{t("bjMulti.soloStartHint")}</p>
+            <p className="mt-3 text-center text-xs text-zinc-500">{t("bjMulti.soloStartHint")}</p>
           ) : null}
 
           <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
@@ -494,7 +498,7 @@ export function LobbyBlackjackMultiSection({ active }: LobbyBlackjackMultiSectio
                 type="button"
                 disabled={!!busy}
                 onClick={() => joinSeat(roomDetail.id)}
-                className="w-full rounded-xl bg-amber-600 py-3.5 font-bold text-white transition hover:bg-amber-500 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto sm:px-6"
+                className={cn(lobbyGameClassNames.cta, "sm:w-auto sm:px-6")}
               >
                 {t("bjMulti.takeSeat")}
               </button>
@@ -505,7 +509,7 @@ export function LobbyBlackjackMultiSection({ active }: LobbyBlackjackMultiSectio
                   type="button"
                   disabled={!!busy}
                   onClick={() => setReady(roomDetail.id, !mySeat.isReady)}
-                  className="w-full rounded-xl bg-amber-600 py-3.5 font-bold text-white transition hover:bg-amber-500 disabled:opacity-50 sm:w-auto sm:px-6"
+                  className={cn(lobbyGameClassNames.cta, "sm:w-auto sm:px-6")}
                 >
                   {mySeat.isReady ? t("bjMulti.unready") : t("bjMulti.imReady")}
                 </button>
@@ -513,7 +517,7 @@ export function LobbyBlackjackMultiSection({ active }: LobbyBlackjackMultiSectio
                   type="button"
                   disabled={!!busy}
                   onClick={() => leaveSeat(roomDetail.id)}
-                  className="w-full rounded-xl border-2 border-slate-500/80 bg-slate-800 py-3.5 font-bold text-slate-200 transition hover:bg-slate-700 disabled:opacity-50 sm:w-auto sm:px-6"
+                  className={cn(lobbyGameClassNames.ctaSecondary, "sm:w-auto sm:px-6")}
                 >
                   {t("bjMulti.leaveTable")}
                 </button>
@@ -524,7 +528,10 @@ export function LobbyBlackjackMultiSection({ active }: LobbyBlackjackMultiSectio
                 type="button"
                 disabled={!!busy || !canStartAsHost}
                 onClick={() => startGame(roomDetail.id)}
-                className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 py-3.5 font-bold text-white transition hover:bg-emerald-500 disabled:cursor-not-allowed disabled:opacity-50 sm:ml-auto sm:w-auto sm:px-8"
+                className={cn(
+                  lobbyGameClassNames.cta,
+                  "inline-flex w-full items-center justify-center gap-2 sm:ml-auto sm:w-auto sm:px-8"
+                )}
               >
                 <Play className="h-5 w-5" />
                 {t("bjMulti.startTable")}
@@ -538,8 +545,8 @@ export function LobbyBlackjackMultiSection({ active }: LobbyBlackjackMultiSectio
 
   if (roomIdParam && !roomDetail) {
     return (
-      <div className="flex min-h-[12rem] items-center justify-center rounded-2xl border border-amber-500/25 bg-slate-800/80 py-12">
-        <Loader2 className="h-10 w-10 animate-spin text-amber-400" />
+      <div className="flex min-h-[12rem] items-center justify-center rounded-xl border border-zinc-700/50 bg-zinc-950/50 py-12 ring-1 ring-black/20">
+        <Loader2 className="h-10 w-10 animate-spin text-amber-200/60" />
       </div>
     );
   }
@@ -547,7 +554,7 @@ export function LobbyBlackjackMultiSection({ active }: LobbyBlackjackMultiSectio
   const createModal = showCreate && (
     <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
       <div
-        className="relative w-full max-w-md rounded-2xl border border-amber-500/25 bg-slate-900 p-6 pt-12 shadow-2xl shadow-black/30 sm:pt-6"
+        className="relative w-full max-w-md rounded-xl border border-zinc-700/60 bg-zinc-950/95 p-6 pt-12 shadow-2xl ring-1 ring-black/30 sm:pt-6"
         role="dialog"
         aria-modal="true"
       >
@@ -617,7 +624,7 @@ export function LobbyBlackjackMultiSection({ active }: LobbyBlackjackMultiSectio
             type="button"
             disabled={creating}
             onClick={createRoom}
-            className="inline-flex items-center gap-2 rounded-xl bg-amber-600 px-5 py-2.5 font-bold text-white hover:bg-amber-500 disabled:opacity-50"
+            className={cn(lobbyGameClassNames.cta, "inline-flex w-auto items-center gap-2 px-5")}
           >
             {creating ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
             {t("bjMulti.confirmCreate")}
@@ -629,26 +636,26 @@ export function LobbyBlackjackMultiSection({ active }: LobbyBlackjackMultiSectio
 
   return (
     <div className="space-y-4">
-      <div className="rounded-2xl border border-amber-500/25 bg-slate-800 p-6 shadow-lg shadow-black/20">
-        <h2 className="mb-4 flex items-center gap-3 text-2xl font-bold text-white">
-          <Users className="h-8 w-8 text-amber-400" aria-hidden />
+      <div className={lobbyGameClassNames.gameBlock}>
+        <h2 className="mb-4 flex items-center gap-3 text-lg font-semibold text-zinc-100 md:text-xl">
+          <Users className="h-7 w-7 text-amber-200/85 md:h-8 md:w-8" aria-hidden />
           {t("bjMulti.lobbyTitle")}
         </h2>
-        <p className="mb-4 max-w-2xl text-sm leading-relaxed text-slate-300/90">{t("bjMulti.lobbySubtitle")}</p>
+        <p className="mb-4 max-w-2xl text-sm leading-relaxed text-zinc-400">{t("bjMulti.lobbySubtitle")}</p>
 
         <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-end">
           <button
             type="button"
             onClick={() => setShowCreate(true)}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-amber-600 py-4 font-bold text-white shadow-lg shadow-black/25 transition hover:bg-amber-500 sm:w-auto sm:px-8"
+            className={cn(lobbyGameClassNames.cta, "inline-flex w-full items-center justify-center gap-2 sm:w-auto sm:px-8")}
           >
             <Plus className="h-5 w-5" />
             {t("bjMulti.createTable")}
           </button>
         </div>
 
-        <div className="rounded-xl bg-slate-700/50 p-4">
-          <p className="mb-3 text-sm font-semibold text-gray-300">{t("lobby.waitingRooms")}</p>
+        <div className={lobbyGameClassNames.subPanel}>
+          <p className="mb-3 text-sm font-medium text-zinc-400">{t("lobby.waitingRooms")}</p>
           {loading ? (
             <p className="flex items-center justify-center gap-2 py-8 text-gray-500">
               <Loader2 className="h-5 w-5 animate-spin text-amber-400" />
@@ -664,18 +671,18 @@ export function LobbyBlackjackMultiSection({ active }: LobbyBlackjackMultiSectio
                 return (
                   <li
                     key={r.id}
-                    className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-600 bg-slate-800/70 px-3 py-2.5"
+                    className={lobbyGameClassNames.roomRow}
                   >
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <p className="truncate font-medium text-white">{r.name}</p>
                         {isPrivate ? (
-                          <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-purple-500/40 bg-purple-600/30 px-1.5 py-0.5 text-[10px] font-semibold text-purple-300">
+                          <span className={cn(lobbyGameClassNames.badgeNeutral, "shrink-0")}>
                             <Lock className="h-2.5 w-2.5" />
                             {t("lobby.private")}
                           </span>
                         ) : (
-                          <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-emerald-500/40 bg-emerald-600/20 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-200">
+                          <span className={cn(lobbyGameClassNames.badgeNeutral, "shrink-0")}>
                             <Globe className="h-2.5 w-2.5" />
                             {t("lobby.public")}
                           </span>
@@ -694,7 +701,7 @@ export function LobbyBlackjackMultiSection({ active }: LobbyBlackjackMultiSectio
                       <button
                         type="button"
                         onClick={() => openRoom(r.id)}
-                        className="rounded-lg border border-slate-500 bg-slate-700 px-3 py-2 text-sm font-semibold text-white transition hover:bg-slate-600"
+                        className={lobbyGameClassNames.btnJoinAlt}
                       >
                         {t("bjMulti.open")}
                       </button>
@@ -703,7 +710,7 @@ export function LobbyBlackjackMultiSection({ active }: LobbyBlackjackMultiSectio
                           type="button"
                           disabled={!!busy}
                           onClick={() => joinSeat(r.id)}
-                          className="rounded-lg bg-amber-600 px-3 py-2 text-sm font-bold text-white transition hover:bg-amber-500 disabled:opacity-50"
+                          className={cn(lobbyGameClassNames.btnJoin, "disabled:opacity-50")}
                         >
                           {t("bjMulti.join")}
                         </button>

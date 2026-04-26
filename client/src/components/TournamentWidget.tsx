@@ -1,7 +1,9 @@
-import React, { useEffect, useState } from 'react';
-import { Trophy, Clock, Swords, ChevronRight } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
-import { TournamentService, Tournament } from '../services/tournament.service';
+import React, { useEffect, useState } from "react";
+import { Trophy, Clock, Swords, ChevronRight } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { TournamentService, Tournament } from "../services/tournament.service";
+import { lobbyGameClassNames } from "@/components";
+import { cn } from "./ui/utils";
 
 export function TournamentWidget() {
   const [nextTournament, setNextTournament] = useState<Tournament | null>(null);
@@ -12,7 +14,6 @@ export function TournamentWidget() {
     const fetchNextTournament = async () => {
       try {
         const data = await TournamentService.getTournaments();
-        // On prend juste le premier tournoi (le plus proche dans le temps)
         if (data.length > 0) {
           setNextTournament(data[0]);
         }
@@ -23,63 +24,85 @@ export function TournamentWidget() {
       }
     };
 
-    fetchNextTournament();
+    void fetchNextTournament();
   }, []);
 
   if (loading) {
     return (
-      <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 animate-pulse flex items-center justify-center h-48">
-        <Trophy className="w-8 h-8 text-amber-500/50" />
+      <div
+        className={cn(
+          lobbyGameClassNames.gameBlock,
+          "flex h-48 animate-pulse items-center justify-center"
+        )}
+      >
+        <Trophy className="h-8 w-8 text-amber-200/40" />
       </div>
     );
   }
 
   return (
-    <div className="bg-gradient-to-br from-slate-900 to-slate-800 border border-slate-700 rounded-3xl p-6 relative overflow-hidden group hover:border-amber-500/50 transition-all duration-500 shadow-xl">
-      {/* Effet de brillance en fond */}
-      <div className="absolute top-0 right-0 w-32 h-32 bg-amber-500/10 rounded-full blur-3xl group-hover:bg-amber-500/20 transition-all duration-500" />
+    <div
+      className={cn(
+        lobbyGameClassNames.gameBlock,
+        "group relative overflow-hidden transition hover:border-zinc-600/60"
+      )}
+    >
+      <div
+        className="pointer-events-none absolute -right-8 -top-8 h-32 w-32 rounded-full bg-amber-600/5 blur-3xl transition group-hover:bg-amber-600/8"
+        aria-hidden
+      />
 
-      <div className="flex justify-between items-start mb-6 relative z-10">
-        <div>
-          <div className="flex items-center gap-2 text-amber-500 font-bold uppercase tracking-widest text-xs mb-1">
-            <Swords className="w-4 h-4" />
+      <div className="relative z-10 mb-5 flex items-start justify-between">
+        <div className="min-w-0">
+          <div className={lobbyGameClassNames.sectionKicker}>
+            <Swords className="h-3.5 w-3.5 text-amber-200/60" />
             <span>Arène des Tournois</span>
           </div>
-          <h2 className="text-2xl font-black text-white italic">
+          <h2 className="truncate text-lg font-semibold text-zinc-100 md:text-xl">
             {nextTournament ? nextTournament.name : "Aucun Tournoi"}
           </h2>
         </div>
-        <div className="bg-amber-500/10 p-3 rounded-2xl border border-amber-500/20">
-          <Trophy className="w-6 h-6 text-amber-500" />
+        <div className={lobbyGameClassNames.widgetIconWrap}>
+          <Trophy className="h-6 w-6 text-amber-200/80" />
         </div>
       </div>
 
       {nextTournament ? (
-        <div className="space-y-4 relative z-10">
-          <div className="flex items-center justify-between bg-slate-950/50 p-3 rounded-xl border border-slate-700/50">
-            <div className="flex items-center gap-2">
-              <Clock className="w-4 h-4 text-slate-400" />
-              <span className="text-slate-300 text-sm">
-                Le {new Date(nextTournament.startTime).toLocaleDateString('fr-FR')} à {new Date(nextTournament.startTime).toLocaleTimeString('fr-FR', {hour: '2-digit', minute:'2-digit'})}
+        <div className="relative z-10 space-y-4">
+          <div className={cn(lobbyGameClassNames.subPanel, "flex items-center justify-between gap-2")}>
+            <div className="flex min-w-0 items-center gap-2">
+              <Clock className="h-4 w-4 shrink-0 text-zinc-500" />
+              <span className="text-sm text-zinc-300">
+                Le {new Date(nextTournament.startTime).toLocaleDateString("fr-FR")} à{" "}
+                {new Date(nextTournament.startTime).toLocaleTimeString("fr-FR", {
+                  hour: "2-digit",
+                  minute: "2-digit",
+                })}
               </span>
             </div>
-            <span className="text-green-400 font-black text-sm">{nextTournament.prizePool} 💰</span>
+            <span className="shrink-0 text-sm font-semibold tabular-nums text-amber-200/90">
+              {nextTournament.prizePool} 💰
+            </span>
           </div>
-          
-          <button 
-            onClick={() => navigate('/tournaments')}
-            className="w-full bg-amber-500 hover:bg-amber-400 text-slate-950 font-black py-3 rounded-xl transition-all flex items-center justify-center gap-2 group/btn"
+
+          <button
+            type="button"
+            onClick={() => navigate("/tournaments")}
+            className={cn(lobbyGameClassNames.cta, "inline-flex items-center justify-center gap-2")}
           >
             REJOINDRE LE LOBBY
-            <ChevronRight className="w-5 h-5 group-hover/btn:translate-x-1 transition-transform" />
+            <ChevronRight className="h-4 w-4 transition group-hover:translate-x-0.5" />
           </button>
         </div>
       ) : (
-        <div className="space-y-4 relative z-10">
-          <p className="text-slate-400 text-sm">Les organisateurs préparent la prochaine bataille. Revenez bientôt !</p>
-          <button 
-            onClick={() => navigate('/tournaments')}
-            className="w-full bg-slate-700 hover:bg-slate-600 text-white font-bold py-3 rounded-xl transition-all"
+        <div className="relative z-10 space-y-4">
+          <p className="text-sm text-zinc-500">
+            Les organisateurs préparent la prochaine bataille. Revenez bientôt !
+          </p>
+          <button
+            type="button"
+            onClick={() => navigate("/tournaments")}
+            className={lobbyGameClassNames.ctaSecondary}
           >
             Visiter le Lobby
           </button>

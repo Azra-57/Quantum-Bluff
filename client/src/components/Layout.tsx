@@ -1,7 +1,7 @@
-import { ReactNode, useEffect, useState, useRef } from "react";
+import { ReactNode, useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
-import { Bell, X, User, Users, LogOut, Plus, Menu, Settings, Trophy } from "lucide-react";
+import { Bell, X, Settings } from "lucide-react";
 import { AnimatePresence } from "motion/react";
 import { useSocket } from "../hooks/useSocket";
 import { useToast } from "../contexts/ToastContext";
@@ -11,8 +11,13 @@ import { Toast } from "./Toast";
 import { InvitationBanner } from "./InvitationBanner";
 import { NotificationCenter } from "./NotificationCenter";
 import { LanguageSwitcher } from "./LanguageSwitcher";
-import { ChipIcon } from "./ChipIcon";
 import { TopBarProvider } from "../contexts/TopBarContext";
+import {
+  topBarClassNames,
+  TopBarMenuRow,
+  TopBarHamburgerMenu,
+  TopBarIconButton,
+} from "@/components";
 import { useAccessibilityMenuOpen } from "../contexts/AccessibilityMenuOpenContext";
 import { SettingsMenu } from "./SettingsMenu";
 import { RateGameModal } from "./RateGameModal";
@@ -44,12 +49,9 @@ export function Layout({ children }: LayoutProps) {
   const [addMoneyAmount, setAddMoneyAmount] = useState<number | null>(null);
   const [devValidation, setDevValidation] = useState("");
   const [addSuccess, setAddSuccess] = useState(false);
-  const [menuOpen, setMenuOpen] = useState(false);
   const [showSettingsMenu, setShowSettingsMenu] = useState(false);
   const [showRateGame, setShowRateGame] = useState(false);
   const [settingsInitialTab, setSettingsInitialTab] = useState<SettingsTab>("aesthetic");
-  const closeMenuTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const MENU_CLOSE_DELAY = 500;
   const { registerOpener, openSettingsMenu } = useAccessibilityMenuOpen() ?? {
     registerOpener: () => {},
     openSettingsMenu: () => {},
@@ -284,7 +286,7 @@ export function Layout({ children }: LayoutProps) {
 
   if (isAdminShell) {
     return (
-      <div className="min-h-screen w-full bg-slate-900 text-white">
+      <div className="min-h-screen w-full bg-rose-50/90 text-rose-950 dark:bg-[#0a0607] dark:text-rose-100">
         <GlobalHoverTooltip />
         <div className="fixed start-4 top-4 z-[200] flex items-center gap-2">
           <LanguageSwitcher />
@@ -306,153 +308,81 @@ export function Layout({ children }: LayoutProps) {
   }
 
   const menuContent = (
-    <>
-      <div className="flex h-10 shrink-0 items-stretch overflow-hidden rounded-xl shadow-lg ring-1 ring-slate-500/50 md:h-12">
-        <div
-          className="flex cursor-default items-center gap-1.5 bg-gradient-to-br from-amber-600/90 to-yellow-600/90 px-2 text-left select-none sm:gap-2 sm:px-4"
-          aria-hidden
-        >
-          <ChipIcon size="sm" className="brightness-110 shrink-0" />
-          <span className="whitespace-nowrap text-sm font-bold text-amber-50">{balance.toLocaleString()}</span>
-        </div>
-        <button
-          type="button"
-          onClick={openAddMoney}
-          className="inline-flex items-center justify-center border-l border-amber-900/25 px-2.5 bg-amber-500/80 font-bold text-slate-900 transition-colors hover:bg-amber-400 hover:shadow-inner sm:px-3"
-          title={t("lobby.addMoney")}
-        >
-          <Plus className="h-5 w-5" strokeWidth={2.5} />
-        </button>
-      </div>
-      <NotificationCenter />
-      <button type="button" onClick={() => navigate("/profile")} className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-lg bg-green-600/80 px-2 text-sm text-white transition hover:bg-green-500 sm:gap-2 sm:px-3 md:h-12" title={t("lobby.profile")}>
-        <User className="h-4 w-4 shrink-0" />
-        <span className="hidden lg:inline">{t("lobby.profile")}</span>
-      </button>
-      <button type="button" onClick={() => navigate("/friends")} className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-lg bg-blue-600/80 px-2 text-sm text-white transition hover:bg-blue-500 sm:gap-2 sm:px-3 md:h-12" title={t("lobby.manageFriends")}>
-        <Users className="h-4 w-4 shrink-0" />
-        <span className="hidden lg:inline">{t("lobby.manageFriends")}</span>
-      </button>
-      <button type="button" onClick={() => navigate("/leaderboard")} className="hidden sm:inline-flex h-10 shrink-0 items-center gap-1.5 rounded-lg bg-amber-600/80 px-2 text-sm text-white transition hover:bg-amber-500 sm:gap-2 sm:px-3 md:h-12" title={t("leaderboard.title")}>
-        <Trophy className="h-4 w-4 shrink-0" />
-        <span className="hidden lg:inline">{t("leaderboard.shortTitle")}</span>
-      </button>
-      <button type="button" onClick={() => { playSfx("uiClick"); openSettingsMenu(); }} className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-lg bg-purple-600/80 px-2 text-sm text-white transition hover:bg-purple-500 sm:gap-2 sm:px-3 md:h-12" title={t("settings.title")}>
-        <Settings className="h-4 w-4 shrink-0" />
-        <span className="hidden lg:inline">{t("settings.title")}</span>
-      </button>
-      <button type="button" onClick={() => { clearAuthStorage(); navigate("/"); }} className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-lg bg-red-600/80 px-2 text-sm text-white transition hover:bg-red-500 sm:gap-2 sm:px-3 md:h-12" title={t("lobby.logout")}>
-        <LogOut className="h-4 w-4 shrink-0" />
-        <span className="hidden lg:inline">{t("lobby.logout")}</span>
-      </button>
-    </>
+    <TopBarMenuRow
+      balance={balance}
+      onAddMoney={openAddMoney}
+      addMoneyTitle={t("lobby.addMoney")}
+      onProfileClick={() => navigate("/profile")}
+      onFriendsClick={() => navigate("/friends")}
+      onLeaderboardClick={() => navigate("/leaderboard")}
+      onSettingsClick={() => {
+        playSfx("uiClick");
+        openSettingsMenu();
+      }}
+      onLogoutClick={() => {
+        clearAuthStorage();
+        navigate("/");
+      }}
+      profileLabel={t("lobby.profile")}
+      friendsLabel={t("lobby.manageFriends")}
+      leaderboardLabel={t("leaderboard.shortTitle")}
+      leaderboardTitle={t("leaderboard.title")}
+      settingsLabel={t("settings.title")}
+      logoutLabel={t("lobby.logout")}
+    />
   );
 
   return (
-    <div className="min-h-screen w-full bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900">
+    <div className="min-h-screen w-full bg-gradient-to-br from-rose-50 via-rose-100/80 to-rose-100/90 text-rose-950 dark:from-red-950 dark:via-stone-950 dark:to-red-950 dark:text-rose-100">
       <GlobalHoverTooltip />
       <TopBarProvider menuContent={showLobbyIntegratedBar ? menuContent : null}>
       {showHamburgerMenu && (
-        <div className="fixed end-4 top-4 z-[250] flex items-center gap-2">
-          {/* Partie : emplacement pour le menu ☰ (portail depuis Game.tsx) + notif + réglages — aligné à droite, même logique que le lobby */}
-          {isGamePage && (
-            <div id="game-top-menu-slot" className="relative shrink-0" />
-          )}
+        <div className={topBarClassNames.fixedCorner}>
+          {isGamePage && <div id="game-top-menu-slot" className="relative shrink-0" />}
           {isGamePage ? (
             <>
               <NotificationCenter />
-              <button
-                type="button"
+              <TopBarIconButton
                 onClick={() => {
                   playSfx("uiClick");
                   openSettingsMenu?.();
                 }}
-                className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border-2 border-slate-500 bg-slate-700 text-white shadow-lg transition hover:bg-slate-600"
                 title={t("settings.title")}
-              >
-                <Settings className="h-6 w-6" />
-              </button>
+                icon={Settings}
+              />
             </>
           ) : (
-            <div
-              className="relative"
-              onMouseEnter={() => {
-                if (closeMenuTimerRef.current) clearTimeout(closeMenuTimerRef.current);
-                closeMenuTimerRef.current = null;
-                setMenuOpen(true);
-              }}
-              onMouseLeave={() => {
-                closeMenuTimerRef.current = setTimeout(() => setMenuOpen(false), MENU_CLOSE_DELAY);
-              }}
-            >
-              <button
-                type="button"
-                onClick={() => {
-                  playSfx("uiClick");
-                  if (closeMenuTimerRef.current) clearTimeout(closeMenuTimerRef.current);
-                  closeMenuTimerRef.current = null;
-                  setMenuOpen((o) => !o);
-                }}
-                className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border-2 border-slate-500 bg-slate-700 text-white shadow-lg transition hover:bg-slate-600"
-                title="Menu"
-                aria-expanded={menuOpen}
-              >
-                <Menu className="h-6 w-6" />
-              </button>
-              {menuOpen && (
-                <div
-                  className="absolute end-0 top-full z-[260] mt-2 max-h-[min(70vh,28rem)] w-max max-w-[min(calc(100vw-2rem),28rem)] overflow-y-auto rounded-xl border border-slate-600 bg-slate-800/98 px-4 py-4 shadow-2xl"
-                  onMouseEnter={() => {
-                    if (closeMenuTimerRef.current) clearTimeout(closeMenuTimerRef.current);
-                    closeMenuTimerRef.current = null;
+            <TopBarHamburgerMenu
+              onToggleSfx={() => playSfx("uiClick")}
+              renderMenu={({ close }) => (
+                <TopBarMenuRow
+                  balance={balance}
+                  onAddMoney={openAddMoney}
+                  addMoneyTitle={t("lobby.addMoney")}
+                  onProfileClick={() => navigate("/profile")}
+                  onFriendsClick={() => navigate("/friends")}
+                  onLeaderboardClick={() => {
+                    playSfx("uiSelect");
+                    navigate("/leaderboard");
                   }}
-                  onMouseLeave={() => {
-                    closeMenuTimerRef.current = setTimeout(() => setMenuOpen(false), MENU_CLOSE_DELAY);
+                  onSettingsClick={() => {
+                    playSfx("uiClick");
+                    openSettingsMenu();
                   }}
-                >
-                  <div className="flex max-w-[min(100vw-6rem,28rem)] flex-col items-stretch gap-3 sm:max-w-none sm:flex-row sm:flex-wrap sm:items-center sm:gap-4">
-                <div className="flex h-10 shrink-0 items-stretch overflow-hidden rounded-xl shadow-lg ring-1 ring-slate-500/50 md:h-12">
-                  <div
-                    className="flex cursor-default items-center gap-1.5 bg-gradient-to-br from-amber-600/90 to-yellow-600/90 px-2 text-left select-none sm:gap-2 sm:px-4"
-                    aria-hidden
-                  >
-                    <ChipIcon size="sm" className="brightness-110 shrink-0" />
-                    <span className="whitespace-nowrap text-sm font-bold text-amber-50">{balance.toLocaleString()}</span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={openAddMoney}
-                    className="inline-flex items-center justify-center border-l border-amber-900/25 px-2.5 bg-amber-500/80 font-bold text-slate-900 transition-colors hover:bg-amber-400 hover:shadow-inner sm:px-3"
-                    title={t("lobby.addMoney")}
-                  >
-                    <Plus className="h-5 w-5" strokeWidth={2.5} />
-                  </button>
-                </div>
-                <NotificationCenter />
-                <button type="button" onClick={() => navigate("/profile")} className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-lg bg-green-600/80 px-2 text-sm text-white transition hover:bg-green-500 sm:gap-2 sm:px-3 md:h-12" title={t("lobby.profile")}>
-                  <User className="h-4 w-4 shrink-0" />
-                  <span className="hidden lg:inline">{t("lobby.profile")}</span>
-                </button>
-                <button type="button" onClick={() => navigate("/friends")} className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-lg bg-blue-600/80 px-2 text-sm text-white transition hover:bg-blue-500 sm:gap-2 sm:px-3 md:h-12" title={t("lobby.manageFriends")}>
-                  <Users className="h-4 w-4 shrink-0" />
-                  <span className="hidden lg:inline">{t("lobby.manageFriends")}</span>
-                </button>
-                <button type="button" onClick={() => { playSfx("uiSelect"); setMenuOpen(false); navigate("/leaderboard"); }} className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-lg bg-amber-600/80 px-2 text-sm text-white transition hover:bg-amber-500 sm:gap-2 sm:px-3 md:h-12" title={t("leaderboard.title")}>
-                  <Trophy className="h-4 w-4 shrink-0" />
-                  <span className="hidden lg:inline">{t("leaderboard.shortTitle")}</span>
-                </button>
-                <button type="button" onClick={() => { playSfx("uiClick"); setMenuOpen(false); openSettingsMenu(); }} className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-lg bg-purple-600/80 px-2 text-sm text-white transition hover:bg-purple-500 sm:gap-2 sm:px-3 md:h-12" title={t("settings.title")}>
-                  <Settings className="h-4 w-4 shrink-0" />
-                  <span className="hidden lg:inline">{t("settings.title")}</span>
-                </button>
-                <button type="button" onClick={() => { clearAuthStorage(); navigate("/"); }} className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-lg bg-red-600/80 px-2 text-sm text-white transition hover:bg-red-500 sm:gap-2 sm:px-3 md:h-12" title={t("lobby.logout")}>
-                  <LogOut className="h-4 w-4 shrink-0" />
-                  <span className="hidden lg:inline">{t("lobby.logout")}</span>
-                </button>
-                  </div>
-                </div>
+                  onLogoutClick={() => {
+                    clearAuthStorage();
+                    navigate("/");
+                  }}
+                  profileLabel={t("lobby.profile")}
+                  friendsLabel={t("lobby.manageFriends")}
+                  leaderboardLabel={t("leaderboard.shortTitle")}
+                  leaderboardTitle={t("leaderboard.title")}
+                  settingsLabel={t("settings.title")}
+                  logoutLabel={t("lobby.logout")}
+                  onMenuRequestClose={close}
+                />
               )}
-            </div>
+            />
           )}
         </div>
       )}

@@ -3,6 +3,8 @@ import { CheckCircle, Target } from "lucide-react";
 import { useUser } from "../hooks/useUser";
 import { apiUrl } from "../utils/apiBase";
 import { useTranslation } from "react-i18next";
+import { lobbyGameClassNames } from "@/components";
+import { cn } from "./ui/utils";
 
 interface Challenge {
   code: string;
@@ -17,7 +19,6 @@ interface Challenge {
 export function DailyChallenges() {
   const [challenges, setChallenges] = useState<Challenge[]>([]);
   const [loading, setLoading] = useState(true);
-  /** Clé i18n (dailyChallenges.errors.*) pour que le libellé suive la langue */
   const [errorKey, setErrorKey] = useState<string | null>(null);
   const { t } = useTranslation();
 
@@ -97,68 +98,64 @@ export function DailyChallenges() {
   };
 
   const heading = (
-    <h2 className="text-xl font-bold text-white mb-4 flex items-center gap-2">
-      <Target className="w-6 h-6 text-yellow-400 shrink-0" aria-hidden />
+    <h2 className={lobbyGameClassNames.gameBlockTitle}>
+      <Target className={lobbyGameClassNames.gameBlockIcon} aria-hidden />
       {t("dailyChallenges.title")}
     </h2>
   );
 
   if (loading) {
     return (
-      <div className="bg-slate-800 rounded-2xl p-5 border border-yellow-500 shadow-lg">
+      <div className={lobbyGameClassNames.gameBlock}>
         {heading}
-        <p className="text-gray-400 text-sm">{t("dailyChallenges.loading")}</p>
+        <p className="text-sm text-zinc-500">{t("dailyChallenges.loading")}</p>
       </div>
     );
   }
 
   return (
-    <div className="bg-slate-800 rounded-2xl p-5 border border-yellow-500 shadow-lg">
+    <div className={lobbyGameClassNames.gameBlock}>
       {heading}
 
       {challenges.length === 0 && (
-        <p className="text-gray-400 text-sm">{t("dailyChallenges.empty")}</p>
+        <p className="text-sm text-zinc-500">{t("dailyChallenges.empty")}</p>
       )}
-      {errorKey && (
-        <p className="text-red-400 text-xs mt-2">{t(errorKey)}</p>
-      )}
+      {errorKey && <p className="mt-2 text-xs text-rose-400/90">{t(errorKey)}</p>}
 
       <div className="space-y-3">
         {challenges.map((c) => {
-          const percent =
-            c.goal > 0 ? Math.min(100, (c.progress / c.goal) * 100) : 0;
+          const percent = c.goal > 0 ? Math.min(100, (c.progress / c.goal) * 100) : 0;
 
           return (
             <div
               key={c.code}
-              className={`p-3 rounded-lg border transition ${
+              className={cn(
+                lobbyGameClassNames.challengeItem,
                 c.completed
-                  ? "bg-green-900/30 border-green-500"
-                  : "bg-slate-700 border-slate-600"
-              }`}
+                  ? lobbyGameClassNames.challengeItemDone
+                  : lobbyGameClassNames.challengeItemPending
+              )}
             >
-              <div className="flex justify-between items-center text-sm mb-1">
-                <span className="text-white flex items-center gap-2">
+              <div className="mb-1 flex items-center justify-between text-sm">
+                <span className="flex items-center gap-2 text-zinc-100">
                   {c.completed && (
-                    <CheckCircle className="w-4 h-4 text-green-400 shrink-0" aria-hidden />
+                    <CheckCircle className="h-4 w-4 shrink-0 text-amber-200/80" aria-hidden />
                   )}
                   {t(c.i18nKey)}
                 </span>
 
-                <span className="text-gray-400">
+                <span className="tabular-nums text-zinc-500">
                   {c.progress}/{c.goal}
                 </span>
               </div>
 
-              <div className="w-full bg-slate-600 h-2 rounded-full overflow-hidden">
+              <div className={lobbyGameClassNames.progressTrack}>
                 <div
-                  className={`h-full transition-all ${
-                    c.completed ? "bg-green-400" : "bg-yellow-400"
-                  }`}
+                  className={c.completed ? lobbyGameClassNames.progressFillComplete : lobbyGameClassNames.progressFill}
                   style={{ width: `${percent}%` }}
                 />
               </div>
-              <div className="text-yellow-300 text-xs mt-2">
+              <div className="mt-2 text-xs text-amber-200/70">
                 {t("dailyChallenges.rewardWithChips", {
                   amount: c.rewardTokens,
                 })}
@@ -167,7 +164,7 @@ export function DailyChallenges() {
               {c.completed && !c.claimed && (
                 <button
                   type="button"
-                  className="mt-3 w-full bg-green-500 py-2 rounded hover:bg-green-600 transition"
+                  className={cn(lobbyGameClassNames.cta, "mt-3 py-2 text-sm md:py-2.5")}
                   onClick={() => void handleClaim(c.code)}
                 >
                   {t("dailyChallenges.claimReward")}
@@ -175,8 +172,8 @@ export function DailyChallenges() {
               )}
 
               {c.claimed && (
-                <div className="text-green-400 text-xs mt-2 flex items-center gap-1.5">
-                  <CheckCircle className="w-3.5 h-3.5 shrink-0" aria-hidden />
+                <div className="mt-2 flex items-center gap-1.5 text-xs text-zinc-500">
+                  <CheckCircle className="h-3.5 w-3.5 shrink-0" aria-hidden />
                   {t("dailyChallenges.claimed")}
                 </div>
               )}

@@ -17,35 +17,38 @@ import { AudioProvider } from './contexts/MusicContext'
 import { ErrorBoundary } from './components/ErrorBoundary' // Adapte le chemin si besoin
 import { LoaderProvider } from './contexts/LoaderContext' // Adapte le chemin si besoin
 
+import { ThemeProvider } from "next-themes";
 import App from './App'
 import './index.css'
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
-    {/* 2. LE BOUCLIER ANTI-CRASH EN PREMIER */}
     <ErrorBoundary>
-      
-      {/* 3. L'ÉCRAN DE CHARGEMENT EN DEUXIÈME */}
-      <LoaderProvider>
-        
-        <Provider store={store}>
-          <ToastProvider>
-            <UserProvider>
-              <SocketProvider>
-                <QuantumHUDProvider>
-                  <HiddenBetsProvider>
-                    <AudioProvider>
-                      <App />
-                    </AudioProvider>
-                  </HiddenBetsProvider>
-                </QuantumHUDProvider>
-              </SocketProvider>
-            </UserProvider>
-          </ToastProvider>
-        </Provider>
-        
-      </LoaderProvider>
-      
+      <ThemeProvider
+        attribute="class"
+        defaultTheme="dark"
+        enableSystem={false}
+        storageKey="quantum-bluff-theme"
+        disableTransitionOnChange
+      >
+        <LoaderProvider>
+          <Provider store={store}>
+            <ToastProvider>
+              <UserProvider>
+                <SocketProvider>
+                  <QuantumHUDProvider>
+                    <HiddenBetsProvider>
+                      <AudioProvider>
+                        <App />
+                      </AudioProvider>
+                    </HiddenBetsProvider>
+                  </QuantumHUDProvider>
+                </SocketProvider>
+              </UserProvider>
+            </ToastProvider>
+          </Provider>
+        </LoaderProvider>
+      </ThemeProvider>
     </ErrorBoundary>
   </React.StrictMode>,
 )

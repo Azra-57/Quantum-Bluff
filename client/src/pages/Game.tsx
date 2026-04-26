@@ -13,12 +13,13 @@ import { MessageFeed } from "../components/MessageFeed";
 import { PlayerDashboard } from "../components/PlayerDashboard";
 import { useSocket } from "../hooks/useSocket";
 import { useToast } from "../contexts/ToastContext";
-import { User, Users, Menu, Loader2, Plus, MessageCircle, X, LogOut, Sparkles, Trophy, Activity, Info } from "lucide-react";
+import { User, Users, Menu, Loader2, MessageCircle, X, LogOut, Sparkles, Trophy, Activity, Info } from "lucide-react";
 import { getPlayerAvatar } from "../utils/avatars";
 import { ImageWithFallback } from "../components/figma/ImageWithFallback";
 import { QuantumBluffLogo } from "../assets/logo";
 import { useDeviceType } from "../components/ui/use-mobile";
-import { ChipIcon } from "../components/ChipIcon";
+import { topBarClassNames, TopBarInGameChips } from "@/components";
+import { cn } from "../components/ui/utils";
 import { useUser } from "../hooks/useUser";
 import { useAccessibility } from "../contexts/AccessibilityContext";
 import { addToUserBalance, addDevMoney, getUserBalance, getUserAvatar } from "../utils/userProfile";
@@ -2920,13 +2921,26 @@ export function Game() {
         )}
       </AnimatePresence>
 
-      <div ref={tourRefHeader} className={`absolute ${isMobile ? 'top-2 left-2 right-2' : 'top-4 left-8 right-8'} z-50 flex items-center justify-between`}>
-        <div className={`flex items-center ${isMobile ? 'gap-1.5' : 'gap-3'}`}>
-          <QuantumBluffLogo className={`${isMobile ? 'w-8 h-8' : 'w-12 h-12'} drop-shadow-2xl`} />
+      <div
+        ref={tourRefHeader}
+        className={cn(
+          topBarClassNames.gameHeaderBase,
+          isMobile ? topBarClassNames.gameHeaderMobile : topBarClassNames.gameHeaderDesktop
+        )}
+      >
+        <div
+          className={cn(
+            topBarClassNames.gameHeaderLeftCluster,
+            isMobile ? "gap-1.5" : "gap-2.5 md:gap-3"
+          )}
+        >
+          <QuantumBluffLogo
+            className={isMobile ? topBarClassNames.gameHeaderLogoMobile : topBarClassNames.gameHeaderLogoDesktop}
+          />
 
           {!isMobile && phase !== "init" && phase !== "shuffle" && phase !== "deal" && (
-            <div className="bg-yellow-500/20 backdrop-blur-sm border border-yellow-500/40 rounded-lg px-3 py-1.5 shadow-lg">
-              <p className="text-yellow-400 font-bold text-sm tracking-wide uppercase">
+            <div className={topBarClassNames.gameHeaderPhaseBadge}>
+              <p className={topBarClassNames.gameHeaderPhaseText}>
                 {phase === "preflop" ||
                 phase === "flop" ||
                 phase === "turn" ||
@@ -2939,56 +2953,53 @@ export function Game() {
           )}
         </div>
 
-        <div className={`flex items-center ${isMobile ? 'gap-1.5' : 'gap-4'}`}>
+        <div
+          className={cn(
+            topBarClassNames.gameHeaderRightCluster,
+            isMobile ? "gap-1.5" : "gap-2.5 md:gap-3"
+          )}
+        >
           {!isMobile && (
-            <div className="w-12 h-12 rounded-full overflow-hidden bg-gradient-to-br from-blue-400 to-blue-600 flex items-center justify-center shadow-xl border-2 border-white">
+            <div className={topBarClassNames.gameHeaderAvatar}>
               {getPlayerAvatar(heroPlayer?.name ?? "Vous", heroPlayer?.id, isBotMode ? "human" : userId) ? (
                 <ImageWithFallback
                   src={getPlayerAvatar(heroPlayer?.name ?? "Vous", heroPlayer?.id, isBotMode ? "human" : userId)}
                   alt="Avatar du joueur"
-                  className="w-full h-full rounded-full object-cover"
+                  className="h-full w-full object-cover"
                 />
               ) : (
-                <span className="text-white font-bold text-xl">{heroDisplayName.charAt(0)}</span>
+                <span className="text-base font-semibold text-zinc-200 md:text-lg">{heroDisplayName.charAt(0)}</span>
               )}
             </div>
           )}
 
           {!isMobile && (
-            <div className="flex flex-col">
-              <div className="text-white font-bold text-lg leading-tight">{heroDisplayName}</div>
-              <div className="text-gray-400 text-xs font-medium">{userId ? `ID ${userId.slice(0, 8)}` : "—"}</div>
+            <div className="flex min-w-0 flex-col">
+              <div className={topBarClassNames.gameHeaderName}>{heroDisplayName}</div>
+              <div className={topBarClassNames.gameHeaderIdLine}>
+                {userId ? `ID ${userId.slice(0, 8)}` : "—"}
+              </div>
             </div>
           )}
 
-          {!isMobile && <div className="w-px h-10 bg-slate-700"></div>}
+          {!isMobile && <div className={topBarClassNames.gameHeaderSeparator} />}
 
-          <div
-            className={`flex shrink items-center gap-3 rounded-full border border-slate-700 bg-slate-800/80 py-1 pl-3 pr-1 shadow-lg backdrop-blur-md ${isMobile ? "me-[13.5rem]" : ""}`}
-          >
-            <div className={`text-white font-bold flex items-center gap-1.5 ${isMobile ? 'text-sm' : 'text-base'}`}>
-              <ChipIcon size="sm" />
-              <span>{displayedHeroChips.toLocaleString()}</span>
-            </div>
+          <TopBarInGameChips
+            amount={displayedHeroChips}
+            isMobile={isMobile}
+            onAddMoney={openAddMoney}
+          />
 
-            <button
-              onClick={openAddMoney}
-              className={`bg-gradient-to-b from-green-500 to-green-600 hover:from-green-400 hover:to-green-500 text-white ${isMobile ? 'w-7 h-7' : 'w-8 h-8'} rounded-full flex items-center justify-center shadow-md transition-all transform hover:scale-105 border border-green-400`}
-              title={t("lobby.addMoney")}
-            >
-              <Plus className={`${isMobile ? 'w-4 h-4' : 'w-5 h-5'}`} />
-            </button>
-          </div>
-
-          {!isMobile && <div className="w-px h-10 bg-slate-700"></div>}
+          {!isMobile && <div className={topBarClassNames.gameHeaderSeparator} />}
 
           {!isMobile && (
             <button
               onClick={() => setIsChatOpen(!isChatOpen)}
-              className="p-2 rounded-full transition-all duration-300 hover:bg-slate-700/50 group"
+              className={topBarClassNames.gameHeaderIconButton}
               title={t("game.openChat")}
+              type="button"
             >
-              <MessageCircle className={`w-6 h-6 transition-all duration-300 group-hover:scale-110 ${isChatOpen ? "text-blue-400 drop-shadow-[0_0_8px_rgba(96,165,250,0.8)]" : "text-gray-200 hover:text-white"}`} />
+              <MessageCircle className={`h-5 w-5 ${isChatOpen ? "text-amber-200/90" : ""}`} />
             </button>
           )}
 
@@ -2996,10 +3007,10 @@ export function Game() {
             <button
               type="button"
               onClick={startGameTour}
-              className="p-2 rounded-full transition-all duration-300 hover:bg-slate-700/50 group"
+              className={topBarClassNames.gameHeaderIconButtonSubtle}
               title={t("game.menuGuidedTour")}
             >
-              <Sparkles className="w-6 h-6 transition-all duration-300 group-hover:scale-110 text-cyan-400 hover:text-cyan-300" />
+              <Sparkles className="h-5 w-5" />
             </button>
           )}
         </div>

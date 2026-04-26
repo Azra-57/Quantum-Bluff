@@ -12,12 +12,19 @@ html {
 html,
 body,
 #root {
-  @apply m-0 w-full p-0 bg-slate-900 overflow-x-hidden;
+  @apply m-0 w-full p-0 overflow-x-hidden bg-background text-foreground;
 }
 body,
 #root {
   min-height: 100dvh;
   min-height: -webkit-fill-available;
+}
+
+@layer components {
+  /** Empilement de pages (profil, amis, etc.) — variables `theme.css` (palette casino bordeaux / rose) */
+  .app-shell-bg {
+    @apply bg-background text-foreground;
+  }
 }
 
 /* Blackjack multijoueur — révélation fin de main */
