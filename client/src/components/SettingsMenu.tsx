@@ -90,8 +90,8 @@ export function SettingsMenu({
       onClick={() => selectTab(id)}
       className={`px-4 py-2.5 rounded-t-lg text-sm font-semibold transition ${
         tab === id
-          ? "border border-b-0 border-rose-300 bg-rose-200/90 text-rose-950 dark:border-red-800/50 dark:bg-red-900/60 dark:text-rose-100"
-          : "text-rose-600/80 hover:text-rose-900 dark:text-rose-400/80 dark:hover:text-rose-100"
+          ? "border border-b-0 border-zinc-300 bg-zinc-200/90 text-zinc-900 dark:border-zinc-600/50 dark:bg-zinc-800/70 dark:text-zinc-100"
+          : "text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-100"
       }`}
     >
       {label}
@@ -99,18 +99,18 @@ export function SettingsMenu({
   );
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-red-950/20 p-4 backdrop-blur-sm dark:bg-black/60">
-      <div className="max-h-[90vh] w-full max-w-2xl overflow-auto rounded-2xl border border-rose-200/90 bg-gradient-to-br from-rose-50 to-rose-100/95 text-rose-950 shadow-2xl dark:border-red-900/50 dark:from-red-950 dark:to-stone-950 dark:text-rose-100">
-        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-rose-200/90 bg-gradient-to-r from-rose-50 to-rose-100/90 p-6 dark:border-red-900/50 dark:from-red-950 dark:to-stone-950">
+    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm">
+      <div className="max-h-[90vh] w-full max-w-2xl overflow-auto rounded-2xl border border-zinc-200/90 bg-gradient-to-br from-zinc-100 to-zinc-200/90 text-zinc-900 shadow-2xl dark:border-zinc-700/50 dark:from-zinc-950 dark:to-zinc-900 dark:text-zinc-100">
+        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-zinc-200/90 bg-gradient-to-r from-zinc-100 to-zinc-200/85 p-6 dark:border-zinc-700/50 dark:from-zinc-950 dark:to-zinc-900">
           <div className="flex items-center gap-3">
-            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br from-amber-200 to-amber-400/80 shadow-lg ring-2 ring-amber-500/30 dark:from-red-900 dark:to-red-950 dark:ring-amber-500/30">
+            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br from-amber-200 to-amber-400/80 shadow-lg ring-2 ring-amber-500/30 dark:from-zinc-800 dark:to-zinc-900 dark:ring-amber-500/30">
               <Sparkles className="h-6 w-6 text-amber-900 dark:text-amber-200" />
             </div>
             <div>
-              <h2 className="text-2xl font-bold text-rose-950 dark:text-rose-100">
+              <h2 className="text-2xl font-bold text-zinc-900 dark:text-zinc-100">
                 {t("settings.title")}
               </h2>
-              <p className="text-sm text-rose-800/80 dark:text-rose-400/90">{t("settings.subtitle")}</p>
+              <p className="text-sm text-zinc-600 dark:text-zinc-400/90">{t("settings.subtitle")}</p>
             </div>
           </div>
 
@@ -119,15 +119,15 @@ export function SettingsMenu({
             <button
               type="button"
               onClick={close}
-              className="flex h-10 w-10 items-center justify-center rounded-lg bg-rose-200/90 transition-all hover:bg-rose-300/90 dark:bg-red-900/60 dark:hover:bg-red-800/60"
+              className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg bg-zinc-200/90 transition-all hover:bg-zinc-300/90 active:scale-95 dark:bg-zinc-800/80 dark:hover:bg-zinc-700/80"
               aria-label={t("settings.close")}
             >
-              <X className="h-5 w-5 text-rose-900 dark:text-rose-100" />
+              <X className="h-5 w-5 text-zinc-800 dark:text-zinc-200" />
             </button>
           </div>
         </div>
 
-        <div className="flex gap-2 border-b border-rose-200/90 px-6 pt-4 dark:border-red-900/50">
+        <div className="flex gap-2 border-b border-zinc-200/90 px-6 pt-4 dark:border-zinc-700/50">
           {renderTabButton("aesthetic", t("settings.tabAesthetic"))}
           {renderTabButton("audio", t("settings.tabAudio"))}
           {renderTabButton("accessibility", t("settings.tabAccessibility"))}
@@ -136,11 +136,11 @@ export function SettingsMenu({
         <div className="space-y-6 p-6">
           {tab === "aesthetic" && (
             <div className="space-y-4">
-              <div className="rounded-xl border border-rose-200/90 bg-rose-50/90 p-4 dark:border-red-900/50 dark:bg-red-950/40">
-                <p className="mb-3 text-sm font-medium text-rose-900 dark:text-rose-200">
+              <div className="rounded-xl border border-zinc-200/90 bg-zinc-50/95 p-4 dark:border-zinc-700/50 dark:bg-zinc-900/50">
+                <p className="mb-3 text-sm font-medium text-zinc-900 dark:text-zinc-200">
                   {t("settings.themeLabel")}
                 </p>
-                <p className="mb-3 text-sm text-rose-800/80 dark:text-rose-400/90">
+                <p className="mb-3 text-sm text-zinc-600 dark:text-zinc-400/90">
                   {t("settings.themeHint")}
                 </p>
                 <div className="flex flex-wrap gap-2">
@@ -150,10 +150,10 @@ export function SettingsMenu({
                       setTheme("light");
                       playSfx("uiSelect");
                     }}
-                    className={`inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-lg border-2 px-4 py-2.5 text-sm font-semibold transition ${
+                    className={`inline-flex min-h-11 min-w-11 cursor-pointer select-none items-center justify-center gap-2 rounded-lg border-2 px-4 py-2.5 text-sm font-semibold shadow-sm transition active:scale-[0.99] ${
                       activeUiTheme === "light"
-                        ? "border-amber-500 bg-amber-100/80 text-amber-950 ring-2 ring-amber-400/40"
-                        : "border-rose-300 bg-rose-50/80 text-rose-900 hover:border-amber-500/50 dark:border-red-800/50 dark:bg-red-950/50 dark:text-rose-200"
+                        ? "border-amber-500 bg-amber-100/80 text-amber-950 shadow-md ring-2 ring-amber-400/40"
+                        : "border-zinc-300 bg-white/80 text-zinc-900 shadow-zinc-900/5 hover:-translate-y-px hover:border-amber-500/50 hover:shadow-md dark:border-zinc-600/50 dark:bg-zinc-900/55 dark:text-zinc-200 dark:shadow-none dark:hover:shadow-md"
                     }`}
                     aria-pressed={activeUiTheme === "light"}
                   >
@@ -166,10 +166,10 @@ export function SettingsMenu({
                       setTheme("dark");
                       playSfx("uiSelect");
                     }}
-                    className={`inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-lg border-2 px-4 py-2.5 text-sm font-semibold transition ${
+                    className={`inline-flex min-h-11 min-w-11 cursor-pointer select-none items-center justify-center gap-2 rounded-lg border-2 px-4 py-2.5 text-sm font-semibold shadow-sm transition active:scale-[0.99] ${
                       activeUiTheme === "dark"
-                        ? "border-amber-500/60 bg-amber-950/40 text-amber-100 ring-2 ring-amber-500/30"
-                        : "border-rose-300 bg-rose-50/80 text-rose-900 hover:border-amber-500/50 dark:border-red-800/50 dark:bg-red-950/50 dark:text-rose-200"
+                        ? "border-amber-500/60 bg-amber-950/40 text-amber-100 shadow-md ring-2 ring-amber-500/30"
+                        : "border-zinc-300 bg-white/80 text-zinc-900 shadow-zinc-900/5 hover:-translate-y-px hover:border-amber-500/50 hover:shadow-md dark:border-zinc-600/50 dark:bg-zinc-900/55 dark:text-zinc-200 dark:shadow-none dark:hover:shadow-md"
                     }`}
                     aria-pressed={activeUiTheme === "dark"}
                   >
@@ -178,7 +178,7 @@ export function SettingsMenu({
                   </button>
                 </div>
               </div>
-              <p className="text-sm text-rose-800/80 dark:text-rose-300/90">{t("settings.tableThemeHint")}</p>
+              <p className="text-sm text-zinc-600 dark:text-zinc-400/90">{t("settings.tableThemeHint")}</p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {THEME_IDS.map((id) => (
                   <button
@@ -188,17 +188,17 @@ export function SettingsMenu({
                       setTableTheme(id);
                       playSfx("uiSelect");
                     }}
-                    className={`flex flex-col gap-2 rounded-xl border-2 p-4 text-left transition ${
+                    className={`flex cursor-pointer select-none flex-col gap-2 rounded-xl border-2 p-4 text-left shadow-sm transition active:scale-[0.99] ${
                       tableTheme === id
-                        ? "border-amber-500 bg-amber-50/90 ring-2 ring-amber-400/40 dark:border-amber-400 dark:bg-red-950/50 dark:ring-amber-500/30"
-                        : "border-rose-300 bg-rose-50/80 hover:border-amber-400/50 dark:border-red-800/50 dark:bg-red-950/30 dark:hover:border-red-600/50"
+                        ? "border-amber-500 bg-amber-50/90 shadow-md ring-2 ring-amber-400/40 dark:border-amber-400 dark:bg-zinc-900/55 dark:ring-amber-500/30"
+                        : "border-zinc-300 bg-zinc-50/80 shadow-zinc-900/5 hover:-translate-y-0.5 hover:border-amber-400/50 hover:shadow-md dark:border-zinc-600/50 dark:bg-zinc-900/40 dark:hover:border-zinc-500/50"
                     }`}
                   >
                     <div
                       className="h-14 w-full rounded-lg border border-black/20 shadow-inner"
                       style={{ background: TABLE_FELT_GRADIENTS[id] }}
                     />
-                    <span className="text-sm font-semibold text-rose-950 dark:text-rose-100">
+                    <span className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
                       {t(`settings.tableTheme.${id}`)}
                     </span>
                   </button>
@@ -209,17 +209,17 @@ export function SettingsMenu({
 
           {tab === "audio" && (
             <div className="space-y-4">
-              <p className="text-sm text-rose-800/80 dark:text-rose-300/90">{t("settings.audioHint")}</p>
+              <p className="text-sm text-zinc-600 dark:text-zinc-400/90">{t("settings.audioHint")}</p>
 
-              <div className="rounded-xl border border-rose-200/90 bg-rose-50/90 p-5 dark:border-red-900/50 dark:bg-red-950/50">
+              <div className="rounded-xl border border-zinc-200/90 bg-zinc-50/95 p-5 dark:border-zinc-700/50 dark:bg-zinc-900/55">
                 <div className="flex items-start justify-between gap-4">
                   <div className="flex items-center gap-3">
                     <div className="flex h-10 w-10 items-center justify-center rounded-full bg-amber-600">
                       <Music2 className="h-5 w-5 text-white" />
                     </div>
                     <div>
-                      <h3 className="text-lg font-bold text-rose-950 dark:text-rose-100">{t("settings.musicTitle")}</h3>
-                      <p className="text-sm text-rose-800/80 dark:text-rose-400/90">{t("settings.musicHint")}</p>
+                      <h3 className="text-lg font-bold text-zinc-900 dark:text-zinc-100">{t("settings.musicTitle")}</h3>
+                      <p className="text-sm text-zinc-600 dark:text-zinc-400/90">{t("settings.musicHint")}</p>
                     </div>
                   </div>
                   <Switch
@@ -228,7 +228,7 @@ export function SettingsMenu({
                       toggleBgm(checked);
                       playSfx("uiClick");
                     }}
-                    className="mt-1 data-[state=checked]:bg-amber-500 data-[state=unchecked]:bg-rose-300 dark:data-[state=unchecked]:bg-red-900/60"
+                    className="mt-1 data-[state=checked]:bg-amber-500 data-[state=unchecked]:bg-zinc-300 dark:data-[state=unchecked]:bg-zinc-600/60"
                     aria-label={t("settings.musicTitle")}
                   />
                 </div>
@@ -240,7 +240,7 @@ export function SettingsMenu({
                     step={1}
                     onValueChange={([value]) => setBgmVolume(value / 100)}
                     onValueCommit={() => playSfx("uiSelect")}
-                    className="[&_[data-slot=slider-track]]:h-2 [&_[data-slot=slider-track]]:bg-rose-200 [&_[data-slot=slider-range]]:bg-amber-500 [&_[data-slot=slider-thumb]]:border-amber-400 dark:[&_[data-slot=slider-track]]:bg-red-900/60 dark:[&_[data-slot=slider-range]]:bg-amber-400 dark:[&_[data-slot=slider-thumb]]:border-amber-300"
+                    className="[&_[data-slot=slider-track]]:h-2 [&_[data-slot=slider-track]]:bg-zinc-200 [&_[data-slot=slider-range]]:bg-amber-500 [&_[data-slot=slider-thumb]]:border-amber-400 dark:[&_[data-slot=slider-track]]:bg-zinc-700/60 dark:[&_[data-slot=slider-range]]:bg-amber-400 dark:[&_[data-slot=slider-thumb]]:border-amber-300"
                     aria-label={t("settings.musicVolume")}
                   />
                   <span className="w-12 text-right text-sm tabular-nums text-amber-800 dark:text-amber-100">
@@ -249,15 +249,15 @@ export function SettingsMenu({
                 </div>
               </div>
 
-              <div className="rounded-xl border border-rose-200/90 bg-rose-50/90 p-5 dark:border-red-900/50 dark:bg-red-950/50">
+              <div className="rounded-xl border border-zinc-200/90 bg-zinc-50/95 p-5 dark:border-zinc-700/50 dark:bg-zinc-900/55">
                 <div className="flex items-start justify-between gap-4">
                   <div className="flex items-center gap-3">
                     <div className="flex h-10 w-10 items-center justify-center rounded-full bg-cyan-700">
                       <Waves className="h-5 w-5 text-white" />
                     </div>
                     <div>
-                      <h3 className="text-lg font-bold text-rose-950 dark:text-rose-100">{t("settings.sfxTitle")}</h3>
-                      <p className="text-sm text-rose-800/80 dark:text-rose-400/90">{t("settings.sfxHint")}</p>
+                      <h3 className="text-lg font-bold text-zinc-900 dark:text-zinc-100">{t("settings.sfxTitle")}</h3>
+                      <p className="text-sm text-zinc-600 dark:text-zinc-400/90">{t("settings.sfxHint")}</p>
                     </div>
                   </div>
                   <Switch
@@ -266,7 +266,7 @@ export function SettingsMenu({
                       toggleSfx(checked);
                       if (checked) playSfx("success");
                     }}
-                    className="mt-1 data-[state=checked]:bg-cyan-500 data-[state=unchecked]:bg-rose-300 dark:data-[state=unchecked]:bg-red-900/60"
+                    className="mt-1 data-[state=checked]:bg-cyan-500 data-[state=unchecked]:bg-zinc-300 dark:data-[state=unchecked]:bg-zinc-600/60"
                     aria-label={t("settings.sfxTitle")}
                   />
                 </div>
@@ -278,7 +278,7 @@ export function SettingsMenu({
                     step={1}
                     onValueChange={([value]) => setSfxVolume(value / 100)}
                     onValueCommit={() => playSfx("uiSelect")}
-                    className="[&_[data-slot=slider-track]]:h-2 [&_[data-slot=slider-track]]:bg-rose-200 [&_[data-slot=slider-range]]:bg-cyan-500 [&_[data-slot=slider-thumb]]:border-cyan-400 dark:[&_[data-slot=slider-track]]:bg-red-900/60 dark:[&_[data-slot=slider-range]]:bg-cyan-400 dark:[&_[data-slot=slider-thumb]]:border-cyan-300"
+                    className="[&_[data-slot=slider-track]]:h-2 [&_[data-slot=slider-track]]:bg-zinc-200 [&_[data-slot=slider-range]]:bg-cyan-500 [&_[data-slot=slider-thumb]]:border-cyan-400 dark:[&_[data-slot=slider-track]]:bg-zinc-700/60 dark:[&_[data-slot=slider-range]]:bg-cyan-400 dark:[&_[data-slot=slider-thumb]]:border-cyan-300"
                     aria-label={t("settings.sfxVolume")}
                   />
                   <span className="w-12 text-right text-sm tabular-nums text-cyan-800 dark:text-cyan-100">
@@ -291,17 +291,17 @@ export function SettingsMenu({
 
           {tab === "accessibility" && (
             <>
-              <div className="rounded-xl border border-rose-200/90 bg-rose-50/90 p-6 dark:border-red-900/50 dark:bg-red-950/50">
+              <div className="rounded-xl border border-zinc-200/90 bg-zinc-50/95 p-6 dark:border-zinc-700/50 dark:bg-zinc-900/55">
                 <div className="mb-4 flex items-start justify-between">
                   <div className="flex items-center gap-3">
                     <div className="flex h-10 w-10 items-center justify-center rounded-full bg-yellow-600">
                       <Eye className="h-5 w-5 text-white" />
                     </div>
                     <div>
-                      <h3 className="text-lg font-bold text-rose-950 dark:text-rose-100">
+                      <h3 className="text-lg font-bold text-zinc-900 dark:text-zinc-100">
                         {t("accessibility.highContrastTitle")}
                       </h3>
-                      <p className="text-sm text-rose-800/80 dark:text-rose-400/90">
+                      <p className="text-sm text-zinc-600 dark:text-zinc-400/90">
                         {t("accessibility.highContrastHint")}
                       </p>
                     </div>
@@ -310,7 +310,7 @@ export function SettingsMenu({
                     type="button"
                     onClick={toggleHighContrast}
                     className={`relative h-8 w-16 rounded-full transition-all ${
-                      highContrast ? "bg-green-600" : "bg-rose-300 dark:bg-red-900/60"
+                      highContrast ? "bg-green-600" : "bg-zinc-300 dark:bg-zinc-600/60"
                     }`}
                     aria-pressed={highContrast}
                   >
@@ -321,22 +321,22 @@ export function SettingsMenu({
                     />
                   </button>
                 </div>
-                <p className="text-sm leading-relaxed text-slate-700 dark:text-gray-300">
+                <p className="text-sm leading-relaxed text-zinc-700 dark:text-zinc-300/90">
                   {t("accessibility.highContrastBody")}
                 </p>
               </div>
 
-              <div className="rounded-xl border border-rose-200/90 bg-rose-50/90 p-6 dark:border-red-900/50 dark:bg-red-950/50">
+              <div className="rounded-xl border border-zinc-200/90 bg-zinc-50/95 p-6 dark:border-zinc-700/50 dark:bg-zinc-900/55">
                 <div className="mb-4 flex items-start justify-between">
                   <div className="flex items-center gap-3">
                     <div className="flex h-10 w-10 items-center justify-center rounded-full bg-blue-600">
                       <Bell className="h-5 w-5 text-white" />
                     </div>
                     <div>
-                      <h3 className="text-lg font-bold text-rose-950 dark:text-rose-100">
+                      <h3 className="text-lg font-bold text-zinc-900 dark:text-zinc-100">
                         {t("accessibility.visualAlertsTitle")}
                       </h3>
-                      <p className="text-sm text-rose-800/80 dark:text-rose-400/90">
+                      <p className="text-sm text-zinc-600 dark:text-zinc-400/90">
                         {t("accessibility.visualAlertsHint")}
                       </p>
                     </div>
@@ -345,7 +345,7 @@ export function SettingsMenu({
                     type="button"
                     onClick={toggleVisualAlerts}
                     className={`relative h-8 w-16 rounded-full transition-all ${
-                      visualAlerts ? "bg-green-600" : "bg-slate-300 dark:bg-slate-600"
+                      visualAlerts ? "bg-green-600" : "bg-zinc-300 dark:bg-zinc-600/60"
                     }`}
                     aria-pressed={visualAlerts}
                   >
@@ -356,7 +356,7 @@ export function SettingsMenu({
                     />
                   </button>
                 </div>
-                <p className="text-sm leading-relaxed text-slate-700 dark:text-gray-300">
+                <p className="text-sm leading-relaxed text-zinc-700 dark:text-zinc-300/90">
                   {t("accessibility.visualAlertsBody")}
                 </p>
               </div>
@@ -364,8 +364,8 @@ export function SettingsMenu({
               <div
                 className={`rounded-xl border p-6 transition-all ${
                   colorblindMode
-                    ? "border-slate-300 bg-amber-50/50 dark:border-slate-600 dark:bg-slate-800"
-                    : "border-slate-200/90 bg-white/80 dark:border-slate-700 dark:bg-slate-800/50"
+                    ? "border-zinc-300 bg-amber-50/50 dark:border-zinc-600/50 dark:bg-zinc-800/50"
+                    : "border-zinc-200/90 bg-zinc-50/80 dark:border-zinc-700/50 dark:bg-zinc-900/50"
                 }`}
               >
                 <div className="flex items-start justify-between">
@@ -374,10 +374,10 @@ export function SettingsMenu({
                       <Palette className="h-5 w-5 text-white" />
                     </div>
                     <div>
-                      <h3 className="text-lg font-bold text-rose-950 dark:text-rose-100">
+                      <h3 className="text-lg font-bold text-zinc-900 dark:text-zinc-100">
                         {t("accessibility.colorblindTitle")}
                       </h3>
-                      <p className="text-sm text-rose-800/80 dark:text-rose-400/90">
+                      <p className="text-sm text-zinc-600 dark:text-zinc-400/90">
                         {t("accessibility.colorblindHint")}
                       </p>
                     </div>
@@ -386,7 +386,7 @@ export function SettingsMenu({
                     type="button"
                     onClick={toggleColorblindMode}
                     className={`relative h-8 w-16 rounded-full transition-all ${
-                      colorblindMode ? "bg-green-600" : "bg-slate-300 dark:bg-slate-600"
+                      colorblindMode ? "bg-green-600" : "bg-zinc-300 dark:bg-zinc-600/60"
                     }`}
                     aria-pressed={colorblindMode}
                   >
@@ -399,15 +399,15 @@ export function SettingsMenu({
                 </div>
 
                 {colorblindMode && (
-                  <div className="mt-6 animate-in fade-in slide-in-from-top-2 border-t border-slate-200 pt-5 dark:border-slate-700">
-                    <label className="mb-2 block text-sm font-medium text-slate-700 dark:text-gray-300">
+                  <div className="mt-6 animate-in fade-in slide-in-from-top-2 border-t border-zinc-200 pt-5 dark:border-zinc-700/50">
+                    <label className="mb-2 block text-sm font-medium text-zinc-700 dark:text-zinc-300/90">
                       {t("accessibility.colorblindSelectLabel")}
                     </label>
                     <div className="relative">
                       <select
                         value={colorblindType || "protanopia"}
                         onChange={(e) => setColorblindType?.(e.target.value)}
-                        className="w-full cursor-pointer appearance-none rounded-lg border border-slate-300 bg-white px-4 py-3 text-slate-900 outline-none transition-all focus:border-transparent focus:ring-2 focus:ring-purple-500 dark:border-slate-600 dark:bg-slate-900 dark:text-white"
+                        className="w-full cursor-pointer appearance-none rounded-lg border border-zinc-300 bg-white px-4 py-3 text-zinc-900 outline-none transition-all focus:border-transparent focus:ring-2 focus:ring-amber-600/50 dark:border-zinc-600/50 dark:bg-zinc-800/60 dark:text-zinc-100"
                       >
                         <option value="protanopia">
                           {t("accessibility.colorblindProtanopia")}
@@ -419,7 +419,7 @@ export function SettingsMenu({
                           {t("accessibility.colorblindTritanopia")}
                         </option>
                       </select>
-                      <ChevronDown className="pointer-events-none absolute right-4 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-500 dark:text-gray-400" />
+                      <ChevronDown className="pointer-events-none absolute right-4 top-1/2 h-5 w-5 -translate-y-1/2 text-zinc-500 dark:text-zinc-400" />
                     </div>
                   </div>
                 )}
@@ -434,7 +434,7 @@ export function SettingsMenu({
                     <h4 className="mb-1 font-semibold text-green-800 dark:text-green-400">
                       {t("accessibility.savedInfoTitle")}
                     </h4>
-                    <p className="text-sm text-slate-700 dark:text-gray-300">
+                    <p className="text-sm text-zinc-700 dark:text-zinc-300/90">
                       {t("accessibility.savedInfoBody")}
                     </p>
                   </div>
@@ -445,7 +445,7 @@ export function SettingsMenu({
         </div>
 
         {onRateGame && (
-          <div className="border-t border-slate-200/90 px-6 py-4 dark:border-slate-700/80">
+          <div className="border-t border-zinc-200/90 px-6 py-4 dark:border-zinc-700/50">
             <button
               type="button"
               onClick={() => {
@@ -453,7 +453,7 @@ export function SettingsMenu({
                 onRateGame();
                 close();
               }}
-              className="flex w-full items-center justify-center gap-2 rounded-xl border border-amber-500/50 bg-amber-100/80 px-4 py-3 text-sm font-semibold text-amber-950 transition hover:bg-amber-200/80 dark:bg-amber-950/40 dark:text-amber-100 dark:hover:bg-amber-900/50"
+              className="flex w-full cursor-pointer select-none items-center justify-center gap-2 rounded-xl border border-amber-500/50 bg-amber-100/80 px-4 py-3 text-sm font-semibold text-amber-950 shadow-md shadow-amber-900/10 transition active:scale-[0.99] hover:bg-amber-200/80 hover:shadow-lg dark:border-amber-600/50 dark:bg-amber-950/40 dark:text-amber-100 dark:shadow-amber-950/20 dark:hover:bg-amber-900/50 dark:hover:shadow-md"
             >
               <Star className="h-5 w-5 shrink-0 fill-amber-400 text-amber-300" aria-hidden />
               {t("settings.rateGameCta")}

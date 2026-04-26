@@ -98,7 +98,7 @@ export function FriendLoansPanel({ userId }: { userId: string }) {
 
   return (
     <div className="space-y-2">
-      <h2 className="mb-4 text-xl font-bold text-white">{t("friends.loans.title")}</h2>
+      <h2 className="app-text mb-4 text-xl font-bold">{t("friends.loans.title")}</h2>
 
       <Section title={t("friends.loans.sentRequests")}>
         {sent.length === 0

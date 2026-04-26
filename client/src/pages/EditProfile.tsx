@@ -7,6 +7,9 @@ import { getUserProfile, saveUserProfile } from "../utils/userProfile";
 import { AvatarGallery } from "../components/AvatarGallery";
 import { useUpdateProfileAvatarMutation } from "../services/api";
 
+const inputClass =
+  "w-full rounded-xl border border-zinc-300 bg-white px-4 py-3 text-zinc-900 placeholder-zinc-400 transition-colors focus:border-green-500 focus:outline-none dark:border-slate-600 dark:bg-slate-700/50 dark:text-zinc-100 dark:placeholder-zinc-500";
+
 export function EditProfile() {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -98,44 +101,44 @@ export function EditProfile() {
   return (
     <div className="size-full app-shell-bg overflow-auto">
       <div className="w-full min-w-0 p-4 sm:p-6">
-        <div className="flex items-center justify-between mb-8">
+        <div className="mb-8 flex items-center justify-between">
           <button
             onClick={() => navigate("/profile")}
-            className="flex items-center gap-2 text-gray-400 hover:text-white transition-colors"
+            className="app-text-muted flex items-center gap-2 transition hover:text-amber-700 dark:hover:text-amber-300"
           >
-            <ArrowLeft className="w-5 h-5" />
+            <ArrowLeft className="h-5 w-5" />
             <span>{t("editProfile.backToProfile")}</span>
           </button>
 
           <div className="flex items-center gap-3">
-            <QuantumBluffLogo className="w-12 h-12 drop-shadow-2xl" />
-            <span className="text-2xl font-bold text-white">{t("lobby.title")}</span>
+            <QuantumBluffLogo className="h-12 w-12 drop-shadow-2xl" />
+            <span className="app-text text-2xl font-bold">{t("lobby.title")}</span>
           </div>
         </div>
 
         {successMessage && (
-          <div className="bg-green-600/20 border border-green-500 text-green-400 px-6 py-4 rounded-xl mb-6 text-center font-semibold">
+          <div className="mb-6 rounded-xl border border-green-500/50 bg-green-500/10 px-6 py-4 text-center font-semibold text-green-800 dark:text-green-300">
             {successMessage}
           </div>
         )}
 
         <form onSubmit={handleSubmit}>
-          <div className="bg-gradient-to-br from-slate-800 to-slate-900 rounded-2xl shadow-2xl border border-slate-700 p-8">
-            <h1 className="text-3xl font-bold text-white mb-6">
+          <div className="rounded-2xl border border-zinc-200 bg-white p-8 shadow-2xl dark:border-slate-700 dark:bg-gradient-to-br dark:from-slate-800 dark:to-slate-900">
+            <h1 className="app-text mb-6 text-3xl font-bold dark:text-white">
               {t("editProfile.editProfileTitle")}
             </h1>
 
-            <div className="mb-8 pb-8 border-b border-slate-700">
-              <h2 className="text-xl font-semibold text-white mb-4">
+            <div className="mb-8 border-b border-zinc-200 pb-8 dark:border-slate-700">
+              <h2 className="app-text mb-4 text-xl font-semibold dark:text-white">
                 {t("editProfile.profilePhotoSection")}
               </h2>
 
-              <div className="flex flex-col md:flex-row md:items-center gap-6 mb-6">
-                <div className="w-32 h-32 rounded-full bg-gradient-to-br from-green-600 to-green-800 border-4 border-yellow-400 overflow-hidden flex items-center justify-center shadow-2xl">
+              <div className="mb-6 flex flex-col gap-6 md:flex-row md:items-center">
+                <div className="flex h-32 w-32 items-center justify-center overflow-hidden rounded-full border-4 border-yellow-400 bg-gradient-to-br from-green-600 to-green-800 shadow-2xl">
                   <img
                     src={profileImage}
                     alt={t("editProfile.profilePreviewAlt")}
-                    className="w-full h-full object-cover"
+                    className="h-full w-full object-cover"
                   />
                 </div>
 
@@ -150,35 +153,32 @@ export function EditProfile() {
                   <button
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
-                    className="flex items-center gap-2 bg-green-600 hover:bg-green-500 text-white px-6 py-3 rounded-xl font-semibold transition-all shadow-lg"
+                    className="flex items-center gap-2 rounded-xl bg-green-600 px-6 py-3 font-semibold text-white shadow-lg transition-all hover:bg-green-500"
                   >
-                    <Camera className="w-5 h-5" />
+                    <Camera className="h-5 w-5" />
                     {t("editProfile.choosePhoto")}
                   </button>
-                  <p className="text-gray-400 text-sm mt-2">{t("editProfile.photoFormatsHint")}</p>
+                  <p className="app-text-muted mt-2 text-sm">{t("editProfile.photoFormatsHint")}</p>
                 </div>
               </div>
 
               <div className="mt-6">
-                <h3 className="text-lg font-semibold text-white mb-3">
+                <h3 className="app-text mb-3 text-lg font-semibold dark:text-white">
                   {t("editProfile.avatarGalleryLabel")}
                 </h3>
-                <p className="text-gray-400 text-sm mb-4">{t("editProfile.avatarPresetHint")}</p>
-                <AvatarGallery
-                  selectedAvatar={profileImage}
-                  onSelect={handleAvatarSelect}
-                />
+                <p className="app-text-muted mb-4 text-sm">{t("editProfile.avatarPresetHint")}</p>
+                <AvatarGallery selectedAvatar={profileImage} onSelect={handleAvatarSelect} />
               </div>
             </div>
 
-            <div className="mb-8 pb-8 border-b border-slate-700">
-              <h2 className="text-xl font-semibold text-white mb-4">
+            <div className="mb-8 border-b border-zinc-200 pb-8 dark:border-slate-700">
+              <h2 className="app-text mb-4 text-xl font-semibold dark:text-white">
                 {t("editProfile.basicInfoSection")}
               </h2>
 
               <div className="space-y-4">
                 <div>
-                  <label className="block text-gray-400 text-sm font-semibold mb-2">
+                  <label className="app-text-muted mb-2 block text-sm font-semibold">
                     {t("editProfile.usernameLabel")}
                   </label>
                   <input
@@ -187,13 +187,13 @@ export function EditProfile() {
                     onChange={(e) =>
                       setFormData({ ...formData, username: e.target.value })
                     }
-                    className="w-full bg-slate-700/50 border border-slate-600 text-white px-4 py-3 rounded-xl focus:outline-none focus:border-green-500 transition-colors"
+                    className={inputClass}
                     placeholder={t("editProfile.usernamePlaceholder")}
                   />
                 </div>
 
                 <div>
-                  <label className="block text-gray-400 text-sm font-semibold mb-2">
+                  <label className="app-text-muted mb-2 block text-sm font-semibold">
                     {t("editProfile.emailLabel")}
                   </label>
                   <input
@@ -202,7 +202,7 @@ export function EditProfile() {
                     onChange={(e) =>
                       setFormData({ ...formData, email: e.target.value })
                     }
-                    className="w-full bg-slate-700/50 border border-slate-600 text-white px-4 py-3 rounded-xl focus:outline-none focus:border-green-500 transition-colors"
+                    className={inputClass}
                     placeholder={t("editProfile.emailPlaceholder")}
                   />
                 </div>
@@ -210,13 +210,13 @@ export function EditProfile() {
             </div>
 
             <div className="mb-8">
-              <h2 className="text-xl font-semibold text-white mb-4">
+              <h2 className="app-text mb-4 text-xl font-semibold dark:text-white">
                 {t("editProfile.securitySection")}
               </h2>
 
               <div className="space-y-4">
                 <div>
-                  <label className="block text-gray-400 text-sm font-semibold mb-2">
+                  <label className="app-text-muted mb-2 block text-sm font-semibold">
                     {t("editProfile.currentPasswordLabel")}
                   </label>
                   <div className="relative">
@@ -226,25 +226,25 @@ export function EditProfile() {
                       onChange={(e) =>
                         setFormData({ ...formData, currentPassword: e.target.value })
                       }
-                      className="w-full bg-slate-700/50 border border-slate-600 text-white px-4 py-3 rounded-xl focus:outline-none focus:border-green-500 transition-colors pr-12"
+                      className={`${inputClass} pr-12`}
                       placeholder={t("editProfile.currentPasswordPlaceholder")}
                     />
                     <button
                       type="button"
                       onClick={() => setShowCurrentPassword(!showCurrentPassword)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white transition-colors"
+                      className="app-text-muted absolute right-3 top-1/2 -translate-y-1/2 transition hover:text-amber-700 dark:hover:text-amber-300"
                     >
                       {showCurrentPassword ? (
-                        <EyeOff className="w-5 h-5" />
+                        <EyeOff className="h-5 w-5" />
                       ) : (
-                        <Eye className="w-5 h-5" />
+                        <Eye className="h-5 w-5" />
                       )}
                     </button>
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-gray-400 text-sm font-semibold mb-2">
+                  <label className="app-text-muted mb-2 block text-sm font-semibold">
                     {t("editProfile.newPasswordLabel")}
                   </label>
                   <div className="relative">
@@ -254,28 +254,28 @@ export function EditProfile() {
                       onChange={(e) =>
                         setFormData({ ...formData, newPassword: e.target.value })
                       }
-                      className="w-full bg-slate-700/50 border border-slate-600 text-white px-4 py-3 rounded-xl focus:outline-none focus:border-green-500 transition-colors pr-12"
+                      className={`${inputClass} pr-12`}
                       placeholder={t("editProfile.newPasswordPlaceholder")}
                     />
                     <button
                       type="button"
                       onClick={() => setShowNewPassword(!showNewPassword)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white transition-colors"
+                      className="app-text-muted absolute right-3 top-1/2 -translate-y-1/2 transition hover:text-amber-700 dark:hover:text-amber-300"
                     >
                       {showNewPassword ? (
-                        <EyeOff className="w-5 h-5" />
+                        <EyeOff className="h-5 w-5" />
                       ) : (
-                        <Eye className="w-5 h-5" />
+                        <Eye className="h-5 w-5" />
                       )}
                     </button>
                   </div>
-                  <p className="text-gray-500 text-xs mt-1">
+                  <p className="app-text-muted mt-1 text-xs">
                     {t("editProfile.newPasswordOptionalHint")}
                   </p>
                 </div>
 
                 <div>
-                  <label className="block text-gray-400 text-sm font-semibold mb-2">
+                  <label className="app-text-muted mb-2 block text-sm font-semibold">
                     {t("editProfile.confirmPasswordLabel")}
                   </label>
                   <div className="relative">
@@ -285,18 +285,18 @@ export function EditProfile() {
                       onChange={(e) =>
                         setFormData({ ...formData, confirmPassword: e.target.value })
                       }
-                      className="w-full bg-slate-700/50 border border-slate-600 text-white px-4 py-3 rounded-xl focus:outline-none focus:border-green-500 transition-colors pr-12"
+                      className={`${inputClass} pr-12`}
                       placeholder={t("editProfile.confirmPasswordPlaceholder")}
                     />
                     <button
                       type="button"
                       onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white transition-colors"
+                      className="app-text-muted absolute right-3 top-1/2 -translate-y-1/2 transition hover:text-amber-700 dark:hover:text-amber-300"
                     >
                       {showConfirmPassword ? (
-                        <EyeOff className="w-5 h-5" />
+                        <EyeOff className="h-5 w-5" />
                       ) : (
-                        <Eye className="w-5 h-5" />
+                        <Eye className="h-5 w-5" />
                       )}
                     </button>
                   </div>
@@ -304,11 +304,11 @@ export function EditProfile() {
               </div>
             </div>
 
-            <div className="flex items-center justify-end gap-4 pt-6 border-t border-slate-700">
+            <div className="flex items-center justify-end gap-4 border-t border-zinc-200 pt-6 dark:border-slate-700">
               <button
                 type="button"
                 onClick={() => navigate("/profile")}
-                className="bg-slate-700 hover:bg-slate-600 text-white px-8 py-3 rounded-xl font-semibold transition-all"
+                className="rounded-xl bg-zinc-200 px-8 py-3 font-semibold text-zinc-900 transition-all hover:bg-zinc-300 dark:bg-slate-700 dark:text-zinc-100 dark:hover:bg-slate-600"
               >
                 {t("common.cancel")}
               </button>
@@ -316,9 +316,9 @@ export function EditProfile() {
               <button
                 type="submit"
                 disabled={isSaving}
-                className="flex items-center gap-2 bg-green-600 hover:bg-green-500 text-white px-8 py-3 rounded-xl font-semibold transition-all shadow-lg disabled:opacity-50 disabled:cursor-not-allowed"
+                className="flex items-center gap-2 rounded-xl bg-green-600 px-8 py-3 font-semibold text-white shadow-lg transition-all hover:bg-green-500 disabled:cursor-not-allowed disabled:opacity-50"
               >
-                <Save className="w-5 h-5" />
+                <Save className="h-5 w-5" />
                 {isSaving ? t("editProfile.saving") : t("editProfile.saveChanges")}
               </button>
             </div>

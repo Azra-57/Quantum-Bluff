@@ -405,82 +405,82 @@ export function Lobby() {
     <div
       className={`relative w-full min-h-screen overflow-hidden px-4 py-4 md:p-6 transition-[background-color] duration-700 ease-in-out ${
         lobbyMainTab === "poker"
-          ? "bg-rose-100/80 dark:bg-[#0a0607]"
+          ? "bg-gradient-to-b from-violet-200/80 via-fuchsia-100/85 to-violet-300/50 dark:from-violet-950 dark:via-[#140a22] dark:to-[#080410]"
           : lobbyMainTab === "minigames"
-            ? "bg-rose-50/90 dark:bg-[#0c0809]"
-            : "bg-rose-200/50 dark:bg-[#10060a]"
+            ? "bg-gradient-to-b from-emerald-200/85 via-green-100/90 to-emerald-300/55 dark:from-emerald-950 dark:via-[#052015] dark:to-[#021208]"
+            : "bg-gradient-to-b from-rose-200/80 via-red-100/90 to-rose-300/55 dark:from-red-950 dark:via-[#1a0808] dark:to-[#0a0303]"
       }`}
     >
-      {/* Fond Texas — bordeaux / ambre */}
+      {/* Fond Poker — violet (comme l’origine) : clair généreux en light, velours sombre + bas plus profond en dark */}
       <div
         className="pointer-events-none absolute inset-0 transition-opacity duration-700 ease-in-out"
         style={{ opacity: lobbyMainTab === "poker" ? 1 : 0 }}
         aria-hidden
       >
-        <div className="absolute inset-0 opacity-25 dark:opacity-100">
-        <div className="absolute -top-28 left-1/2 h-[36rem] w-[36rem] -translate-x-1/2 rounded-full bg-amber-700/8 blur-[110px] dark:bg-amber-600/6" />
-        <div className="absolute -left-20 top-1/3 h-80 w-80 rounded-full bg-rose-400/6 blur-[90px] dark:bg-rose-900/15" />
-        <div className="absolute -right-24 bottom-0 h-96 w-96 rounded-full bg-red-900/10 blur-[100px] dark:bg-red-950/30" />
-        <div
-          className="absolute inset-0 opacity-[0.05]"
-          style={{
-            backgroundImage:
-              "radial-gradient(circle at 1px 1px, rgba(255,255,255,0.45) 1px, transparent 0)",
-            backgroundSize: "22px 22px",
-          }}
-        />
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(180,100,100,0.08),transparent_55%),radial-gradient(ellipse_at_bottom,rgba(60,20,30,0.12),transparent_55%)] dark:bg-[radial-gradient(ellipse_at_top,rgba(180,100,100,0.04),transparent_55%),radial-gradient(ellipse_at_bottom,rgba(20,10,12,0.2),transparent_55%)]" />
+        <div className="absolute inset-0 opacity-35 dark:opacity-100">
+          <div className="absolute -top-28 left-1/2 h-[36rem] w-[36rem] -translate-x-1/2 rounded-full bg-fuchsia-400/25 blur-[110px] dark:bg-violet-500/8" />
+          <div className="absolute -left-20 top-1/3 h-80 w-80 rounded-full bg-violet-400/20 blur-[90px] dark:bg-purple-900/25" />
+          <div className="absolute -right-24 bottom-0 h-96 w-96 rounded-full bg-purple-500/15 blur-[100px] dark:bg-indigo-950/40" />
+          <div
+            className="absolute inset-0 opacity-[0.07] dark:opacity-[0.04]"
+            style={{
+              backgroundImage:
+                "radial-gradient(circle at 1px 1px, rgba(255,255,255,0.5) 1px, transparent 0)",
+              backgroundSize: "22px 22px",
+            }}
+          />
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_80%_60%_at_50%_0%,rgba(167,139,250,0.25),transparent_55%),radial-gradient(ellipse_100%_50%_at_50%_100%,rgba(196,181,253,0.35),transparent_50%)] dark:bg-[radial-gradient(ellipse_90%_55%_at_50%_0%,rgba(91,33,182,0.12),transparent_55%),radial-gradient(ellipse_100%_65%_at_50%_100%,rgba(15,5,20,0.85),transparent_55%)]" />
         </div>
       </div>
 
-      {/* Fond Mini-jeux — or sur rouge (même famille que le reste) */}
+      {/* Fond Mini-jeux — vert clair / vert foncé (même logique que Poker) */}
       <div
         className="pointer-events-none absolute inset-0 transition-opacity duration-700 ease-in-out"
         style={{ opacity: lobbyMainTab === "minigames" ? 1 : 0 }}
         aria-hidden
       >
-        <div className="absolute inset-0 opacity-25 dark:opacity-100">
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_120%_80%_at_50%_-20%,rgba(150,50,50,0.2),transparent_50%),radial-gradient(ellipse_90%_70%_at_100%_50%,rgba(180,100,30,0.1),transparent_45%),linear-gradient(165deg,#fef2f2_0%,#ffe4e6_40%,#fff1f2_100%)] dark:bg-[radial-gradient(ellipse_120%_80%_at_50%_-20%,rgba(80,20,25,0.5),transparent_50%),radial-gradient(ellipse_90%_70%_at_100%_50%,rgba(100,50,20,0.2),transparent_45%),linear-gradient(165deg,#1a0a0c_0%,#0f0506_40%,#080203_100%)]" />
-        <div className="absolute -top-32 left-1/2 h-[36rem] w-[36rem] -translate-x-1/2 rounded-full bg-amber-700/10 blur-[100px] dark:bg-amber-800/6" />
-        <div className="absolute -right-16 top-1/4 h-72 w-72 rounded-full bg-rose-400/8 blur-[90px] dark:bg-red-900/10" />
-        <div className="absolute -bottom-20 left-0 h-96 w-96 rounded-full bg-red-200/8 blur-[100px] dark:bg-red-950/25" />
-        <div
-          className="absolute inset-0 opacity-[0.09]"
-          style={{
-            backgroundImage:
-              "radial-gradient(circle at 1px 1px, rgba(212,175,55,0.35) 1px, transparent 0)",
-            backgroundSize: "20px 20px",
-          }}
-        />
-        <div
-          className="absolute left-1/2 top-1/2 h-[min(140vw,52rem)] w-[min(140vw,52rem)] -translate-x-1/2 -translate-y-1/2 rounded-full opacity-[0.04]"
-          style={{
-            background: "conic-gradient(from 0deg, rgba(212,175,55,0.5), transparent 8%, transparent 92%, rgba(212,175,55,0.35))",
-          }}
-        />
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_100%,rgba(180,140,40,0.07),transparent_55%)]" />
+        <div className="absolute inset-0 opacity-35 dark:opacity-100">
+          <div className="absolute -top-32 left-1/2 h-[36rem] w-[36rem] -translate-x-1/2 rounded-full bg-emerald-300/30 blur-[100px] dark:bg-emerald-500/6" />
+          <div className="absolute -right-16 top-1/4 h-72 w-72 rounded-full bg-green-400/20 blur-[90px] dark:bg-green-800/20" />
+          <div className="absolute -bottom-20 left-0 h-96 w-96 rounded-full bg-teal-200/20 blur-[100px] dark:bg-emerald-950/40" />
+          <div
+            className="absolute inset-0 opacity-[0.08] dark:opacity-[0.04]"
+            style={{
+              backgroundImage:
+                "radial-gradient(circle at 1px 1px, rgba(255,255,255,0.45) 1px, transparent 0)",
+              backgroundSize: "20px 20px",
+            }}
+          />
+          <div
+            className="absolute left-1/2 top-1/2 h-[min(140vw,52rem)] w-[min(140vw,52rem)] -translate-x-1/2 -translate-y-1/2 rounded-full opacity-[0.15] dark:opacity-[0.08]"
+            style={{
+              background:
+                "conic-gradient(from 0deg, rgba(16, 185, 129, 0.25), transparent 10%, transparent 90%, rgba(5, 150, 105, 0.2))",
+            }}
+          />
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_80%_55%_at_50%_0%,rgba(52,211,153,0.22),transparent_55%),radial-gradient(ellipse_100%_50%_at_50%_100%,rgba(167,243,208,0.45),transparent_50%)] dark:bg-[radial-gradient(ellipse_90%_55%_at_50%_0%,rgba(4,120,87,0.2),transparent_55%),radial-gradient(ellipse_100%_65%_at_50%_100%,rgba(1,20,12,0.75),transparent_55%)]" />
         </div>
       </div>
 
-      {/* Fond Blackjack — velours + ambre */}
+      {/* Fond Blackjack — rouge clair / rouge foncé (même logique) */}
       <div
         className="pointer-events-none absolute inset-0 transition-opacity duration-700 ease-in-out"
         style={{ opacity: lobbyMainTab === "blackjack" ? 1 : 0 }}
         aria-hidden
       >
-        <div className="absolute inset-0 opacity-25 dark:opacity-100">
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_100%_70%_at_50%_-8%,rgba(120,50,30,0.12),transparent_52%),radial-gradient(ellipse_80%_55%_at_100%_40%,rgba(15,10,12,0.75),transparent_50%),linear-gradient(165deg,#0c0a0a_0%,#0a0808_45%,#050403_100%)]" />
-        <div className="absolute -top-28 left-1/3 h-[34rem] w-[34rem] rounded-full bg-amber-800/10 blur-[110px] dark:bg-amber-900/6" />
-        <div className="absolute -right-20 top-1/3 h-80 w-80 rounded-full bg-red-800/8 blur-[95px] dark:bg-red-950/20" />
-        <div className="absolute bottom-0 left-0 h-72 w-72 rounded-full bg-rose-300/8 blur-[90px] dark:bg-red-950/35" />
-        <div
-          className="absolute inset-0 opacity-[0.05]"
-          style={{
-            backgroundImage:
-              "radial-gradient(circle at 1px 1px, rgba(200,180,150,0.2) 1px, transparent 0)",
-            backgroundSize: "22px 22px",
-          }}
-        />
+        <div className="absolute inset-0 opacity-35 dark:opacity-100">
+          <div className="absolute -top-28 left-1/3 h-[34rem] w-[34rem] rounded-full bg-rose-300/30 blur-[110px] dark:bg-red-600/5" />
+          <div className="absolute -right-20 top-1/3 h-80 w-80 rounded-full bg-red-400/18 blur-[95px] dark:bg-red-900/25" />
+          <div className="absolute bottom-0 left-0 h-72 w-72 rounded-full bg-amber-200/10 blur-[90px] dark:bg-red-950/40" />
+          <div
+            className="absolute inset-0 opacity-[0.07] dark:opacity-[0.04]"
+            style={{
+              backgroundImage:
+                "radial-gradient(circle at 1px 1px, rgba(255,255,255,0.4) 1px, transparent 0)",
+              backgroundSize: "22px 22px",
+            }}
+          />
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_80%_60%_at_50%_0%,rgba(248,113,113,0.2),transparent_55%),radial-gradient(ellipse_100%_50%_at_50%_100%,rgba(254,202,202,0.4),transparent_50%)] dark:bg-[radial-gradient(ellipse_100%_60%_at_50%_-8%,rgba(160,30,30,0.2),transparent_52%),radial-gradient(ellipse_90%_60%_at_100%_45%,rgba(30,5,5,0.5),transparent_50%),radial-gradient(ellipse_100%_65%_at_50%_100%,rgba(12,2,2,0.88),transparent_55%)]" />
         </div>
       </div>
 
@@ -494,12 +494,28 @@ export function Lobby() {
             <QuantumBluffLogo className="h-12 w-12 shrink-0 md:h-14 md:w-14" />
             <div className="flex-1 min-w-0">
               <h1
-                className="truncate text-2xl font-semibold tracking-tight text-rose-950 transition-colors duration-700 dark:text-rose-100 md:text-3xl"
+                className={`truncate text-2xl font-semibold tracking-tight transition-colors duration-700 md:text-3xl ${
+                  lobbyMainTab === "poker"
+                    ? "text-violet-950 dark:text-violet-200"
+                    : lobbyMainTab === "minigames"
+                      ? "text-emerald-950 dark:text-emerald-200"
+                      : lobbyMainTab === "blackjack"
+                        ? "text-red-950 dark:text-red-200"
+                        : "text-zinc-900 dark:text-zinc-100"
+                }`}
               >
                 {t('lobby.title')}
               </h1>
               <p
-                className="truncate text-sm text-rose-800/80 transition-colors duration-700 dark:text-rose-400/90 md:text-base"
+                className={`truncate text-sm transition-colors duration-700 md:text-base ${
+                  lobbyMainTab === "poker"
+                    ? "text-violet-800/90 dark:text-violet-400/90"
+                    : lobbyMainTab === "minigames"
+                      ? "text-emerald-800/90 dark:text-emerald-400/90"
+                      : lobbyMainTab === "blackjack"
+                        ? "text-red-800/90 dark:text-red-400/90"
+                        : "text-zinc-600 dark:text-zinc-400"
+                }`}
               >
                 {t('lobby.welcome', { username: username || 'Joueur' })}
               </p>
@@ -745,7 +761,7 @@ export function Lobby() {
                 <Spade
                   className={cn(
                     "h-5 w-5 shrink-0 md:h-6 md:w-6",
-                    lobbyMainTab === "poker" ? "text-amber-200/90" : "text-zinc-500"
+                    lobbyMainTab === "poker" ? "text-amber-800 dark:text-amber-200" : "text-zinc-500"
                   )}
                   strokeWidth={2.2}
                   aria-hidden
@@ -766,7 +782,7 @@ export function Lobby() {
                 <Sparkles
                   className={cn(
                     "h-5 w-5 shrink-0 md:h-6 md:w-6",
-                    lobbyMainTab === "minigames" ? "text-amber-200/90" : "text-zinc-500"
+                    lobbyMainTab === "minigames" ? "text-amber-800 dark:text-amber-200" : "text-zinc-500"
                   )}
                   strokeWidth={2.2}
                   aria-hidden
@@ -787,7 +803,7 @@ export function Lobby() {
                 <Club
                   className={cn(
                     "h-5 w-5 shrink-0 md:h-6 md:w-6",
-                    lobbyMainTab === "blackjack" ? "text-amber-200/90" : "text-zinc-500"
+                    lobbyMainTab === "blackjack" ? "text-amber-800 dark:text-amber-200" : "text-zinc-500"
                   )}
                   strokeWidth={2.2}
                   aria-hidden

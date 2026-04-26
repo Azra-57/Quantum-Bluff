@@ -82,7 +82,7 @@ export const LanguageSwitcher = () => {
           <div
             ref={panelRef}
             role="listbox"
-            className="fixed z-[500] w-14 overflow-hidden rounded-lg border border-slate-700 bg-slate-800 shadow-xl"
+            className="fixed z-[500] w-14 overflow-hidden rounded-lg border border-zinc-200 bg-white shadow-xl dark:border-slate-700 dark:bg-slate-800"
             style={{ top: coords.top, left: coords.left }}
           >
             <div className="max-h-[min(50vh,14rem)] overflow-y-auto overscroll-contain [scrollbar-width:thin] [scrollbar-color:rgba(148,163,184,0.5)_transparent]">
@@ -94,10 +94,10 @@ export const LanguageSwitcher = () => {
                   aria-selected={i18n.language === lang.code || i18n.language.startsWith(lang.code + "-")}
                   onClick={() => changeLanguage(lang.code)}
                   aria-label={`${t("language.chooseLanguage")} (${lang.code})`}
-                  className={`relative flex w-full items-center justify-center py-3 transition hover:bg-slate-700 ${
+                  className={`relative flex w-full items-center justify-center py-3 transition dark:hover:bg-slate-700 ${
                     i18n.language === lang.code || i18n.language.startsWith(lang.code + "-")
-                      ? "bg-slate-700 text-white"
-                      : "text-gray-300"
+                      ? "bg-zinc-200 text-zinc-900 dark:bg-slate-700 dark:text-zinc-100"
+                      : "text-zinc-600 hover:bg-zinc-100 dark:text-gray-300"
                   }`}
                 >
                   <span className="text-xl leading-none">{lang.flag}</span>
@@ -124,7 +124,7 @@ export const LanguageSwitcher = () => {
         aria-label={t("language.chooseLanguage")}
         aria-expanded={isOpen}
         aria-haspopup="listbox"
-        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-800 text-white transition hover:bg-slate-700 md:h-12 md:w-12"
+        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-zinc-200 bg-zinc-100 text-zinc-900 transition hover:bg-zinc-200 dark:border-transparent dark:bg-slate-800 dark:text-zinc-100 dark:hover:bg-slate-700 md:h-12 md:w-12"
       >
         <span className="text-xl leading-none" aria-hidden>
           {currentLang.flag}

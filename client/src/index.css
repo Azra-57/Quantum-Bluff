@@ -27,6 +27,16 @@ body,
   }
 }
 
+/** Texte lisible en clair ET en sombre (évite `text-white` sur fond clair) */
+@layer utilities {
+  .app-text {
+    @apply text-zinc-900 dark:text-zinc-100;
+  }
+  .app-text-muted {
+    @apply text-zinc-600 dark:text-zinc-400;
+  }
+}
+
 /* Blackjack multijoueur — révélation fin de main */
 @keyframes bj-card-reveal {
   from {

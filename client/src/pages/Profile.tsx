@@ -93,7 +93,7 @@ export function Profile() {
           </div>
           <div className="flex items-center gap-2 sm:gap-3">
             <QuantumBluffLogo className="w-10 h-10 sm:w-12 sm:h-12 drop-shadow-2xl" />
-            <span className="text-xl sm:text-2xl font-bold text-white">{t('lobby.title')}</span>
+            <span className="app-text text-xl sm:text-2xl font-bold">{t('lobby.title')}</span>
           </div>
         </div>
 

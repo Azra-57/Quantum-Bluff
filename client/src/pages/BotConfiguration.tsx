@@ -60,8 +60,8 @@ export function BotConfiguration() {
             <Bot className="w-8 h-8 text-white" />
           </div>
           <div>
-            <h1 className="text-4xl font-bold text-white mb-1">{t('botConfig.title')}</h1>
-            <p className="text-gray-400">
+            <h1 className="app-text text-4xl font-bold mb-1">{t('botConfig.title')}</h1>
+            <p className="app-text-muted">
               {t('botConfig.subtitle')}
             </p>
           </div>

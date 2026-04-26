@@ -328,7 +328,7 @@ export function Friends() {
           </div>
           <div className="flex items-center gap-2 sm:gap-3">
             <QuantumBluffLogo className="h-10 w-10 drop-shadow-2xl sm:h-12 sm:w-12" />
-            <span className="text-xl font-bold text-white sm:text-2xl">{t("lobby.title")}</span>
+            <span className="app-text text-xl font-bold sm:text-2xl">{t("lobby.title")}</span>
           </div>
         </div>
 
@@ -336,7 +336,7 @@ export function Friends() {
           <button
             onClick={() => refetchFriends()}
             disabled={fetchingFriends}
-            className="flex items-center gap-2 px-4 py-2 bg-slate-800 rounded-lg text-sm text-gray-300 hover:bg-slate-700 transition-all"
+            className="flex items-center gap-2 rounded-lg bg-zinc-200 px-4 py-2 text-sm text-zinc-800 transition-all hover:bg-zinc-300 dark:bg-slate-800 dark:text-gray-300 dark:hover:bg-slate-700"
           >
             <RefreshCw className={`w-4 h-4 ${fetchingFriends ? 'animate-spin text-green-400' : ''}`} />
             {fetchingFriends ? "Mise à jour..." : "Actualiser la liste"}
@@ -349,8 +349,8 @@ export function Friends() {
               <Users className="h-10 w-10 text-white sm:h-12 sm:w-12" />
             </div>
             <div className="text-center sm:text-left">
-              <h1 className="mb-2 text-2xl font-bold text-white sm:text-4xl">{t("friends.title")}</h1>
-              <p className="text-lg text-gray-400">{t("friends.friendsCount", { count: friends?.length || 0 })}</p>
+              <h1 className="app-text mb-2 text-2xl font-bold sm:text-4xl">{t("friends.title")}</h1>
+              <p className="app-text-muted text-lg">{t("friends.friendsCount", { count: friends?.length || 0 })}</p>
             </div>
           </div>
           <button
@@ -379,7 +379,7 @@ export function Friends() {
               className={`flex touch-manipulation items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-all sm:text-base ${
                 activeTab === key
                   ? "bg-green-600 text-white shadow-lg"
-                  : "bg-slate-700 text-gray-200 hover:bg-slate-600"
+                  : "bg-zinc-200 text-zinc-800 hover:bg-zinc-300 dark:bg-slate-700 dark:text-gray-200 dark:hover:bg-slate-600"
               }`}
             >
               <Icon className="h-4 w-4 shrink-0" />
