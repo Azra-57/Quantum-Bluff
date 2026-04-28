@@ -7,11 +7,13 @@ variables:
   POSTGRES_IMAGE: public.ecr.aws/docker/library/postgres:15
   TRIVY_IMAGE: public.ecr.aws/aquasecurity/trivy:0.58.1
 
-# FIX SHELL (important)
+# Let GitLab Runner inject and execute its generated script normally.
+# Using `["/bin/sh", "-c"]` as an entrypoint makes the Docker executor
+# wrap the job script incorrectly and can fail before reaching `npm`.
 .node_docker_ci:
   image:
     name: public.ecr.aws/docker/library/node:20
-    entrypoint: ["/bin/sh", "-c"]
+    entrypoint: [""]
 
 default:
   tags:
