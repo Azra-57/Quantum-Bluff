@@ -7,13 +7,10 @@ variables:
   POSTGRES_IMAGE: public.ecr.aws/docker/library/postgres:15
   TRIVY_IMAGE: public.ecr.aws/aquasecurity/trivy:0.58.1
 
-# FIX SHELL (important)
-.node_docker_ci:
+default:
   image:
     name: public.ecr.aws/docker/library/node:20
-    entrypoint: ["/bin/sh", "-c"]
-
-default:
+    entrypoint: ['']
   tags:
     - node18
 
@@ -38,7 +35,6 @@ cache:
 # ============================================
 
 backend:lint:
-  extends: .node_docker_ci
   stage: lint
   script:
     - cd server
@@ -51,7 +47,6 @@ backend:lint:
     - /^fix\/.*$/
 
 backend:test:
-  extends: .node_docker_ci
   stage: test
   tags: [kubernetes]
   services:
@@ -73,7 +68,6 @@ backend:test:
     - main
 
 backend:build:
-  extends: .node_docker_ci
   stage: build
   script:
     - cd server
@@ -89,7 +83,6 @@ backend:build:
 # ============================================
 
 frontend:lint:
-  extends: .node_docker_ci
   stage: lint
   script:
     - cd client
@@ -100,7 +93,6 @@ frontend:lint:
     - main
 
 frontend:test:
-  extends: .node_docker_ci
   stage: test
   script:
     - cd client
@@ -111,7 +103,6 @@ frontend:test:
     - main
 
 frontend:build:
-  extends: .node_docker_ci
   stage: build
   script:
     - cd client
@@ -149,7 +140,6 @@ database:test:
 # ============================================
 
 security:npm:
-  extends: .node_docker_ci
   stage: test-security
   script:
     - cd server && npm ci && npm audit --omit=dev || true

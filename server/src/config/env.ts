@@ -10,7 +10,10 @@ const serverEnvPath = path.resolve(envModuleDir, '../../.env')
 const rootEnvPath = path.resolve(envModuleDir, '../../../.env')
 
 dotenv.config({
-  path: [serverEnvPath, rootEnvPath],
+  // Load the monorepo root env first, then let the server-local env win.
+  // This avoids accidentally overriding local Postgres settings with a
+  // Prisma Accelerate URL stored at the repository root.
+  path: [rootEnvPath, serverEnvPath],
   override: true,
 })
 
