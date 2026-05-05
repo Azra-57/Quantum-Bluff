@@ -286,19 +286,44 @@ router.post('/record-result', authMiddleware, async (req, res) => {
       },
     })
 
+    let chips: number | undefined
+    let persisted = false
+
     // En "practice bot", on peut choisir de ne pas persister le solde joueur
     // (objectif: solde stable, sauf difficulté expert).
     if (persistChips === true && chipsDelta !== 0) {
-      await prisma.user.update({
-        where: { id: userId },
-        data: {
-          chips: { increment: chipsDelta },
-        },
-        select: { id: true },
+      const updatedUser = await prisma.$transaction(async (tx) => {
+        const current = await tx.user.findUnique({
+          where: { id: userId },
+          select: { chips: true },
+        })
+        if (!current) return null
+        const nextChips = Math.max(0, Math.trunc(current.chips + chipsDelta))
+        return tx.user.update({
+          where: { id: userId },
+          data: { chips: nextChips },
+          select: { chips: true },
+        })
       })
+
+      if (!updatedUser) {
+        return res.status(404).json({ error: 'Utilisateur introuvable' })
+      }
+
+      chips = updatedUser.chips
+      persisted = true
+    } else {
+      const user = await prisma.user.findUnique({
+        where: { id: userId },
+        select: { chips: true },
+      })
+      if (!user) {
+        return res.status(404).json({ error: 'Utilisateur introuvable' })
+      }
+      chips = user.chips
     }
 
-    res.json({ ok: true })
+    res.json({ ok: true, chips, balance: chips, persisted })
   } catch (error) {
     console.error('Erreur record-result:', error)
     res.status(500).json({ error: 'Erreur serveur' })

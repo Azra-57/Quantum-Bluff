@@ -1,28 +1,72 @@
+# IDE / local assistants
 .idea/
+.vscode/
+.cursor/**
+.codex
+.codex/
 *.iml
+.DS_Store
+
+# Dependencies
+node_modules/
+
+# Local environment files
+.env
+.env.local
+.env.*.local
+
+# Java / generic build outputs
 target/
 *.class
-.DS_Store
-.vite/
-.vite/deps/
-node_modules/
-.env
 dist/
 build/
-# Rapports de test (énormément de HTML généré)
-coverage/
-# Build Electron local (centaines de Mo, pas versionné)
-client/dist-electron/
-.DS_Storetsconfig.tsbuildinfo
-server/tsconfig.tsbuildinfo
-server/junit.xml
-server/junit.xml
-.cursor/**
-/Docs/SSH/
-temporaire/
-# Journaux de sauvegardes locales (cron / launchd)
-backups/*.log
 
-# Game_Versions/ : uniquement installables (.exe, .dmg, .apk, .ipa, .zip d’archive…)
-Game_Versions/*.txt
-Game_Versions/*.md
+# Frontend / TypeScript / Vite
+.vite/
+.vite/deps/
+*.tsbuildinfo
+
+# Test reports
+coverage/
+junit.xml
+server/junit.xml
+
+# Electron local build output
+client/dist-electron/
+
+# Python caches / virtualenvs
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.venv/
+venv/
+
+# Generated Prisma client
+server/src/generated/prisma/
+
+# AI training/model artifacts generated locally
+server/ai-service/data/*.csv
+server/ai-service/model/*.pt
+!server/ai-service/model/expert_bot.pt
+server/ai-service/model/*.pth
+server/ai-service/model/*.onnx
+server/ai-service/model/*.pkl
+
+# Packaged release binaries: publish them as GitLab releases/artifacts instead.
+Game_Versions/*
+!Game_Versions/.gitkeep
+!Game_Versions/README.md
+!Game_Versions/*.md
+!Game_Versions/*.txt
+
+# Local temporary assets
+tmp-*.png
+tmp-table*.png
+temporaire/
+
+# Private docs / local backups
+/Docs/SSH/
+backups/*.log
+*.log
