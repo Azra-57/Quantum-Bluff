@@ -123,9 +123,9 @@ export function Game() {
   const { userId } = useUser();
   const { updateFromCards: updateQuantumHUD } = useQuantumHUD();
   const difficultyParam = searchParams.get("difficulty") || "moyen";
-  // En mode bot (practice), on veut que le "solde de compte" ne change pas
-  // sauf en difficulté "expert" (où l’utilisateur joue réellement).
-  const isExpertPracticeBot = isBotMode && difficultyParam === "expert";
+  // Les parties bot créées côté serveur utilisent le wallet réel. L'ancien bot local
+  // sans gameId reste un bac à sable pour éviter de persister un état purement client.
+  const shouldPersistPracticeBotBalance = isBotMode && Boolean(gameIdParam) && !isSpectating;
   const winMultiplier = gameIdParam ? 1 : getWinMultiplierFromDifficultyParam(difficultyParam);
 
   const { socket } = useSocket();
@@ -332,7 +332,8 @@ export function Game() {
   const streetPhaseEnteredRef = useRef<number>(0);
   const bothActedNoTurnRef = useRef(false);
   const toAddLastRef = useRef(0);
-  const recordedExpertPracticeHandsRef = useRef<Set<string>>(new Set());
+  const recordedPracticeHandsRef = useRef<Set<string>>(new Set());
+  const pendingPracticeBalanceRecordRef = useRef<Promise<void> | null>(null);
   const botIsFetchingRef = useRef(false);
   const [_showdownReveal, setShowdownReveal] = useState(false);
   const showdownStartedRef = useRef(false);
@@ -603,6 +604,13 @@ export function Game() {
     setAddSuccess(true);
     setTimeout(() => closeAddMoney(), 800);
   };
+
+  const syncPracticeBalanceBeforeLeaving = useCallback(async () => {
+    if (!shouldPersistPracticeBotBalance) return;
+    const pending = pendingPracticeBalanceRecordRef.current;
+    if (pending) await pending.catch(() => {});
+    await fetchBalanceFromServer({ authoritative: true }).catch(() => {});
+  }, [shouldPersistPracticeBotBalance]);
 
   const getPlayers = (): (BasePlayer | BotPlayer)[] => {
     const count = parseInt(searchParams.get("bots") || "1", 10);
@@ -1422,7 +1430,7 @@ export function Game() {
             ? Math.round(balanceChange * winMultiplier)
             : balanceChange
           : balanceChange;
-        if (!isBotMode || isExpertPracticeBot) {
+        if (!isBotMode || shouldPersistPracticeBotBalance) {
           addToUserBalance(balanceDelta);
         }
         toAddLastRef.current = balanceDelta;
@@ -1509,7 +1517,7 @@ export function Game() {
       }
       if (data.reason === "opponent_left" && data.winnerId != null && String(data.winnerId) === String(userId)) {
         const balanceChange = Math.round(data.pot ?? 0);
-        if (!isBotMode || isExpertPracticeBot) {
+        if (!isBotMode || shouldPersistPracticeBotBalance) {
           addToUserBalance(balanceChange);
         }
         setShowdownResult((prevResult) => {
@@ -1543,6 +1551,7 @@ export function Game() {
       if (r === "human_won") setGameOverReason("bot_eliminated");
       else if (r === "human_busted") setGameOverReason("human_eliminated");
       else setGameOverReason("practice_stuck");
+      void syncPracticeBalanceBeforeLeaving();
     };
     socket.on("PRACTICE_SESSION_END", onPracticeSessionEnd);
     const onCashWaiting = (state: { cashCountdownEndsAt?: number; cashSeats?: { seatIndex: number; userId: string | null; username: string | null; chips: number }[] }) => {
@@ -1559,6 +1568,15 @@ export function Game() {
       }
     };
     socket.on("CASH_WAITING_PLAYERS", onCashWaiting);
+
+    const onPokerBalanceUpdated = (data: { gameId?: string; userId?: string; chips?: number }) => {
+      if (data.gameId && String(data.gameId) !== String(gameIdParam)) return;
+      if (data.userId && userId && String(data.userId) !== String(userId)) return;
+      if (typeof data.chips === "number") {
+        updateUserBalance(data.chips);
+      }
+    };
+    socket.on("POKER_BALANCE_UPDATED", onPokerBalanceUpdated);
 
     const onNextHandReadyUpdated = (data: { readyUserIds?: string[]; allReady?: boolean }) => {
       setNextHandReadyUserIds(Array.isArray(data.readyUserIds) ? data.readyUserIds : []);
@@ -1596,10 +1614,11 @@ export function Game() {
       socket.off("GAME_ENDED", onGameEnded);
       socket.off("PRACTICE_SESSION_END", onPracticeSessionEnd);
       socket.off("CASH_WAITING_PLAYERS", onCashWaiting);
+      socket.off("POKER_BALANCE_UPDATED", onPokerBalanceUpdated);
       socket.off("CASH_NEXT_HAND_READY_UPDATED", onNextHandReadyUpdated);
       socket.off("SPECTATOR_QUEUE_STATUS", onQueueStatus);
     };
-  }, [socket, gameIdParam, userId, isSpectating, navigate, t, isBotMode, isExpertPracticeBot, winMultiplier]);
+  }, [socket, gameIdParam, userId, isSpectating, navigate, t, isBotMode, shouldPersistPracticeBotBalance, syncPracticeBalanceBeforeLeaving, winMultiplier]);
 
   useEffect(() => {
     if (!handResult || !gameIdParam || isBotMode || !userId) return;
@@ -2147,7 +2166,7 @@ export function Game() {
         const endChips = humanWonFb ? stackBefore + currentPot : stackBefore;
         const balanceChange = endChips - startChips;
         const toAddFb = isBotMode ? (balanceChange > 0 ? Math.round(balanceChange * winMultiplier) : balanceChange) : balanceChange;
-        if (!isBotMode || isExpertPracticeBot) {
+        if (!isBotMode || shouldPersistPracticeBotBalance) {
           addToUserBalance(toAddFb);
         }
         toAddLastRef.current = toAddFb;
@@ -2217,7 +2236,7 @@ export function Game() {
         const endChips = stackBeforePotAward + humanShare;
         const balanceChange = endChips - startChips;
         const toAdd = isBotMode ? (balanceChange > 0 ? Math.round(balanceChange * winMultiplier) : balanceChange) : balanceChange;
-        if (!isBotMode || isExpertPracticeBot) {
+        if (!isBotMode || shouldPersistPracticeBotBalance) {
           addToUserBalance(toAdd);
         }
         toAddLastRef.current = toAdd;
@@ -2246,7 +2265,7 @@ export function Game() {
       }
     };
     runComplete();
-  }, [phase, showdownResult, handResult, isBotMode, playersState, communityCardsState, pot, winMultiplier, userId, gameIdParam]);
+  }, [phase, showdownResult, handResult, isBotMode, shouldPersistPracticeBotBalance, playersState, communityCardsState, pot, winMultiplier, userId, gameIdParam]);
 
   showdownResultRef.current = showdownResult;
   useEffect(() => {
@@ -2294,13 +2313,13 @@ export function Game() {
           ? Math.round(balanceChangeSafety * winMultiplier)
           : balanceChangeSafety
         : balanceChangeSafety;
-      if (!isBotMode || isExpertPracticeBot) {
+      if (!isBotMode || shouldPersistPracticeBotBalance) {
         addToUserBalance(toAddSafety);
       }
       toAddLastRef.current = toAddSafety;
     }, 12000);
     return () => clearTimeout(safety);
-  }, [phase, showdownResult, handResult, isBotMode, playersState, pot, userId, winMultiplier, gameIdParam]);
+  }, [phase, showdownResult, handResult, isBotMode, shouldPersistPracticeBotBalance, playersState, pot, userId, winMultiplier, gameIdParam]);
 
   useEffect(() => {
     if (!isBotMode || !showdownResult || gameOverReason) return;
@@ -2397,7 +2416,7 @@ export function Game() {
     }
   }, [gameIdParam, isBotMode, isSpectating, navigate, location.pathname, location.search, userId]);
 
-  const handleHandEndToLobby = useCallback(() => {
+  const handleHandEndToLobby = useCallback(async () => {
     pendingBotHandSocketStateRef.current = null;
     setShowdownResult(null);
     showdownResultRef.current = null;
@@ -2406,12 +2425,14 @@ export function Game() {
     setIsLoading(false);
     setHasPlayerActed(false);
     hasPlayerActedRef.current = false;
+    await syncPracticeBalanceBeforeLeaving();
     navigate("/lobby");
-  }, [navigate]);
+  }, [navigate, syncPracticeBalanceBeforeLeaving]);
 
-  const handlePracticeBackToLobby = useCallback(() => {
+  const handlePracticeBackToLobby = useCallback(async () => {
+    await syncPracticeBalanceBeforeLeaving();
     navigate("/lobby");
-  }, [navigate]);
+  }, [navigate, syncPracticeBalanceBeforeLeaving]);
 
   /** Bot local (sans gameId) : même flux que RoundTransition — relance la table avec les params d’URL. */
   const handleLocalBotPlayAgain = useCallback(() => {
@@ -2419,6 +2440,7 @@ export function Game() {
   }, [navigate, location.pathname, location.search]);
 
   const handlePracticePlayAgain = useCallback(async () => {
+    await syncPracticeBalanceBeforeLeaving();
     const token = localStorage.getItem("token");
     if (!token) {
       navigate("/lobby");
@@ -2476,7 +2498,7 @@ export function Game() {
       console.error(e);
       addToast(t("errors.network", "Erreur réseau"), "error");
     }
-  }, [addToast, navigate, t]);
+  }, [addToast, navigate, syncPracticeBalanceBeforeLeaving, t]);
 
   useEffect(() => {
     if (!isBotMode || gameIdParam || playersState.length === 0) return;
@@ -2594,20 +2616,21 @@ export function Game() {
   }, [isBotMode, gameIdParam, playersState, isBotThinking, phase, communityCardsState, pot, callAmount, addToast, handResult]);
 
   useEffect(() => {
-    if (!showdownResult || !isBotMode || !isExpertPracticeBot) return;
+    if (!showdownResult || !isBotMode || !shouldPersistPracticeBotBalance) return;
     const token = localStorage.getItem("token");
     if (!token) return;
 
     const recordKey = handIdRef.current ?? `${roundCount}:${showdownResult.winnerId}:${showdownResult.pot}`;
-    if (recordedExpertPracticeHandsRef.current.has(recordKey)) return;
-    recordedExpertPracticeHandsRef.current.add(recordKey);
+    if (recordedPracticeHandsRef.current.has(recordKey)) return;
+    recordedPracticeHandsRef.current.add(recordKey);
 
     const winnerIds = showdownResult.winnerIds ?? (showdownResult.winnerId ? [showdownResult.winnerId] : []);
     const humanWon =
       winnerIds.some((id) => String(id) === String(userId) || id === "human") ||
       toAddLastRef.current > 0;
 
-    fetch(apiUrl("/api/game/record-result"), {
+    let recordPromise: Promise<void>;
+    recordPromise = fetch(apiUrl("/api/game/record-result"), {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
       body: JSON.stringify({
@@ -2635,10 +2658,16 @@ export function Game() {
         void fetchBalanceFromServer({ authoritative: true });
       })
       .catch((err) => {
-        recordedExpertPracticeHandsRef.current.delete(recordKey);
+        recordedPracticeHandsRef.current.delete(recordKey);
         console.error("Erreur de sauvegarde d'argent :", err);
+      })
+      .finally(() => {
+        if (pendingPracticeBalanceRecordRef.current === recordPromise) {
+          pendingPracticeBalanceRecordRef.current = null;
+        }
       });
-  }, [showdownResult, isBotMode, isExpertPracticeBot, roundCount, userId]);
+    pendingPracticeBalanceRecordRef.current = recordPromise;
+  }, [showdownResult, isBotMode, shouldPersistPracticeBotBalance, roundCount, userId]);
 
   const handleFold = (playerId?: number | string) => {
     if (handResult !== null) return;
@@ -2746,7 +2775,7 @@ export function Game() {
       const endChips = humanWon ? winnerChipsBefore + pot : (heroRowFold?.chips ?? playerChips);
       const balanceChange = endChips - startChips;
       const toAdd = isBotMode ? (balanceChange > 0 ? Math.round(balanceChange * winMultiplier) : balanceChange) : balanceChange;
-      if (!isBotMode || isExpertPracticeBot) {
+      if (!isBotMode || shouldPersistPracticeBotBalance) {
         addToUserBalance(toAdd);
       }
       setPot(0);

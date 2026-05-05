@@ -1761,6 +1761,7 @@ export class GameGateway {
     const balanceSnapshot = cashGame.onHandComplete();
     if (balanceSnapshot.length > 0) {
       try {
+        const balanceUpdates: { userId: string; chips: number }[] = [];
         const loanEmits: {
           socketRepayment?: RepaymentSocketPayload;
           socketCompleted?: RepaymentSocketPayload;
@@ -1816,12 +1817,21 @@ export class GameGateway {
           }
 
           for (const [uid, chips] of finalChips) {
+            const normalizedChips = intChips(chips);
             await tx.user.update({
               where: { id: uid },
-              data: { chips: intChips(chips) },
+              data: { chips: normalizedChips },
             });
+            balanceUpdates.push({ userId: uid, chips: normalizedChips });
           }
         });
+        for (const { userId, chips } of balanceUpdates) {
+          this.io.to(`user:${userId}`).emit("POKER_BALANCE_UPDATED", {
+            gameId,
+            userId,
+            chips,
+          });
+        }
         for (const ev of loanEmits) {
           if (ev.socketRepayment) {
             emitToUsers(
