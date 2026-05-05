@@ -1,18 +1,16 @@
-# ============================================
-# .gitlab-ci.yml - Quantum Bluff (FIXED)
-# ============================================
-
 variables:
   NODE_IMAGE: public.ecr.aws/docker/library/node:20
   POSTGRES_IMAGE: public.ecr.aws/docker/library/postgres:15
   TRIVY_IMAGE: public.ecr.aws/aquasecurity/trivy:0.58.1
 
-default:
+.node_docker_ci:
   image:
     name: public.ecr.aws/docker/library/node:20
     entrypoint: ['']
+
+default:
   tags:
-    - node18
+    - kubernetes
 
 stages:
   - lint
@@ -30,15 +28,12 @@ cache:
   paths:
     - .npm/
 
-# ============================================
-# BACKEND
-# ============================================
-
 backend:lint:
+  extends: .node_docker_ci
   stage: lint
   script:
     - cd server
-    - npm ci
+    - npm ci --legacy-peer-deps
     - npm run lint
   only:
     - develop
@@ -47,8 +42,8 @@ backend:lint:
     - /^fix\/.*$/
 
 backend:test:
+  extends: .node_docker_ci
   stage: test
-  tags: [kubernetes]
   services:
     - name: public.ecr.aws/docker/library/postgres:15
       alias: postgres
@@ -68,6 +63,7 @@ backend:test:
     - main
 
 backend:build:
+  extends: .node_docker_ci
   stage: build
   script:
     - cd server
@@ -78,11 +74,8 @@ backend:build:
     - main
     - /^release\/.*$/
 
-# ============================================
-# FRONTEND
-# ============================================
-
 frontend:lint:
+  extends: .node_docker_ci
   stage: lint
   script:
     - cd client
@@ -93,6 +86,7 @@ frontend:lint:
     - main
 
 frontend:test:
+  extends: .node_docker_ci
   stage: test
   script:
     - cd client
@@ -103,6 +97,7 @@ frontend:test:
     - main
 
 frontend:build:
+  extends: .node_docker_ci
   stage: build
   script:
     - cd client
@@ -112,13 +107,8 @@ frontend:build:
     - main
     - /^release\/.*$/
 
-# ============================================
-# DATABASE
-# ============================================
-
 database:test:
   stage: test
-  tags: [kubernetes]
   image:
     name: public.ecr.aws/docker/library/postgres:15
     entrypoint: [""]
@@ -135,11 +125,8 @@ database:test:
     - develop
     - main
 
-# ============================================
-# SECURITY
-# ============================================
-
 security:npm:
+  extends: .node_docker_ci
   stage: test-security
   script:
     - cd server && npm ci && npm audit --omit=dev || true
@@ -161,48 +148,26 @@ security:trivy:
     - develop
     - main
 
-# ============================================
-# DOCKER BUILD (FIXED 🔥)
-# ============================================
-
 docker:build:
   stage: docker-build
-  tags: [kubernetes]
   image:
     name: gcr.io/kaniko-project/executor:v1.23.2-debug
     entrypoint: [""]
   script:
-    - echo "🐳 Build image..."
-
+    - echo "Build image..."
     - mkdir -p /kaniko/.docker
-
-    # 🔥 FIX QUOTING
     - AUTH=$(printf "%s:%s" "$CI_REGISTRY_USER" "$CI_REGISTRY_PASSWORD" | base64 | tr -d '\n')
-
     - |
-      cat > /kaniko/.docker/config.json <<EOF
-      {
-        "auths": {
-          "$CI_REGISTRY": {
-            "auth": "$AUTH"
-          }
-        }
-      }
-      EOF
-
-    - /kaniko/executor \
-        --context "${CI_PROJECT_DIR}/server" \
-        --dockerfile "${CI_PROJECT_DIR}/server/Dockerfile" \
-        --destination "${CI_REGISTRY_IMAGE}:${CI_COMMIT_SHORT_SHA}" \
+      printf '{"auths":{"%s":{"auth":"%s"}}}' "$CI_REGISTRY" "$AUTH" \
+        > /kaniko/.docker/config.json
+    - /kaniko/executor
+        --context "${CI_PROJECT_DIR}/server"
+        --dockerfile "${CI_PROJECT_DIR}/server/Dockerfile"
+        --destination "${CI_REGISTRY_IMAGE}:${CI_COMMIT_SHORT_SHA}"
         --destination "${CI_REGISTRY_IMAGE}:latest"
-
   only:
     - main
     - /^release\/.*$/
-
-# ============================================
-# DEPLOY
-# ============================================
 
 deploy:staging:
   stage: deploy
