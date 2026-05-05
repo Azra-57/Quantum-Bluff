@@ -17,7 +17,14 @@ import { DoorOpen, Menu, Loader2, X, Sparkles, Trophy, Activity, Info } from "lu
 import { useDeviceType } from "../components/ui/use-mobile";
 import { useUser } from "../hooks/useUser";
 import { useAccessibility } from "../contexts/AccessibilityContext";
-import { addToUserBalance, addDevMoney, getUserBalance, getUserAvatar } from "../utils/userProfile";
+import {
+  addToUserBalance,
+  addDevMoney,
+  fetchBalanceFromServer,
+  getUserBalance,
+  getUserAvatar,
+  updateUserBalance,
+} from "../utils/userProfile";
 import { RoundTransition } from "../components/RoundTransition";
 import { GameInteractiveTour } from "../components/GameInteractiveTour";
 import { QuitGameConfirmDialog } from "../components/QuitGameConfirmDialog";
@@ -325,6 +332,7 @@ export function Game() {
   const streetPhaseEnteredRef = useRef<number>(0);
   const bothActedNoTurnRef = useRef(false);
   const toAddLastRef = useRef(0);
+  const recordedExpertPracticeHandsRef = useRef<Set<string>>(new Set());
   const botIsFetchingRef = useRef(false);
   const [_showdownReveal, setShowdownReveal] = useState(false);
   const showdownStartedRef = useRef(false);
@@ -1409,9 +1417,15 @@ export function Game() {
         const potWon = winnerIds.length > 1 ? Math.floor(totalPot / winnerIds.length) : totalPot;
         const humanChipsAfter = humanServerChips ?? 0;
         const balanceChange = humanChipsAfter - startOfHandChipsRef.current;
+        const balanceDelta = isBotMode
+          ? balanceChange > 0
+            ? Math.round(balanceChange * winMultiplier)
+            : balanceChange
+          : balanceChange;
         if (!isBotMode || isExpertPracticeBot) {
-          addToUserBalance(balanceChange);
+          addToUserBalance(balanceDelta);
         }
+        toAddLastRef.current = balanceDelta;
 
         // Multi : on déclenche la transition directe à la place du vieux ShowdownDisplay !
         setShowdownResult({
@@ -1486,6 +1500,13 @@ export function Game() {
       pot?: number;
       roomId?: string;
     }) => {
+      const shouldRefreshWallet =
+        data.reason === "heads_up_peer_left" ||
+        data.reason === "all_players_left" ||
+        data.reason === "table_deleted";
+      if (shouldRefreshWallet && String(data.gameId) === String(gameIdParam) && !isSpectating) {
+        void fetchBalanceFromServer({ authoritative: true }).catch(() => {});
+      }
       if (data.reason === "opponent_left" && data.winnerId != null && String(data.winnerId) === String(userId)) {
         const balanceChange = Math.round(data.pot ?? 0);
         if (!isBotMode || isExpertPracticeBot) {
@@ -1533,6 +1554,9 @@ export function Game() {
       setNextHandReadyUserIds([]);
       setAllNextHandReady(false);
       if (state.cashSeats) setCashSeats(state.cashSeats);
+      if (!isSpectating) {
+        void fetchBalanceFromServer({ authoritative: true }).catch(() => {});
+      }
     };
     socket.on("CASH_WAITING_PLAYERS", onCashWaiting);
 
@@ -1575,7 +1599,7 @@ export function Game() {
       socket.off("CASH_NEXT_HAND_READY_UPDATED", onNextHandReadyUpdated);
       socket.off("SPECTATOR_QUEUE_STATUS", onQueueStatus);
     };
-  }, [socket, gameIdParam, userId, isSpectating, navigate, t, isBotMode]);
+  }, [socket, gameIdParam, userId, isSpectating, navigate, t, isBotMode, isExpertPracticeBot, winMultiplier]);
 
   useEffect(() => {
     if (!handResult || !gameIdParam || isBotMode || !userId) return;
@@ -2570,29 +2594,51 @@ export function Game() {
   }, [isBotMode, gameIdParam, playersState, isBotThinking, phase, communityCardsState, pot, callAmount, addToast, handResult]);
 
   useEffect(() => {
-    if (handResult === null || !isBotMode) return;
+    if (!showdownResult || !isBotMode || !isExpertPracticeBot) return;
     const token = localStorage.getItem("token");
-    const recordUrl = apiUrl("/api/game/record-result");
-    
-    if (token && isExpertPracticeBot) {
-      fetch(recordUrl, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", authorization: `Bearer ${token}` },
-        body: JSON.stringify({
-          won: handResult === "win",
-          delta: toAddLastRef.current,
-          persistChips: isExpertPracticeBot,
-        }),
+    if (!token) return;
+
+    const recordKey = handIdRef.current ?? `${roundCount}:${showdownResult.winnerId}:${showdownResult.pot}`;
+    if (recordedExpertPracticeHandsRef.current.has(recordKey)) return;
+    recordedExpertPracticeHandsRef.current.add(recordKey);
+
+    const winnerIds = showdownResult.winnerIds ?? (showdownResult.winnerId ? [showdownResult.winnerId] : []);
+    const humanWon =
+      winnerIds.some((id) => String(id) === String(userId) || id === "human") ||
+      toAddLastRef.current > 0;
+
+    fetch(apiUrl("/api/game/record-result"), {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+      body: JSON.stringify({
+        won: humanWon,
+        delta: toAddLastRef.current,
+        persistChips: true,
+      }),
+    })
+      .then(async (r) => {
+        const data = await r.json().catch(() => ({}));
+        if (!r.ok) {
+          const message = typeof data?.error === "string" ? data.error : `HTTP ${r.status}`;
+          throw new Error(message);
+        }
+        return data;
       })
-        .then((r) => r.json().catch(() => ({})))
-        .then((data) => {
-          if (data && typeof data === "object") {
-            mergeGamificationFromServerResponse(data as Record<string, unknown>);
+      .then((data) => {
+        if (data && typeof data === "object") {
+          mergeGamificationFromServerResponse(data as Record<string, unknown>);
+          if (typeof (data as { chips?: unknown }).chips === "number") {
+            updateUserBalance((data as { chips: number }).chips);
+            return;
           }
-        })
-        .catch((err) => console.error("Erreur de sauvegarde d'argent :", err));
-    }
-  }, [handResult, isBotMode, isExpertPracticeBot]);
+        }
+        void fetchBalanceFromServer({ authoritative: true });
+      })
+      .catch((err) => {
+        recordedExpertPracticeHandsRef.current.delete(recordKey);
+        console.error("Erreur de sauvegarde d'argent :", err);
+      });
+  }, [showdownResult, isBotMode, isExpertPracticeBot, roundCount, userId]);
 
   const handleFold = (playerId?: number | string) => {
     if (handResult !== null) return;
