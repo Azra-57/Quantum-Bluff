@@ -85,6 +85,45 @@ function buildExpertAiContext(game: GameTable, gameId: string, botId: string) {
   }
 }
 
+function serializeError(err: unknown): Record<string, unknown> {
+  if (err instanceof Error) {
+    return {
+      name: err.name,
+      message: err.message,
+      stack: err.stack,
+    }
+  }
+  if (err && typeof err === 'object') {
+    return { ...err }
+  }
+  return { message: String(err) }
+}
+
+function buildFallbackBotAction(
+  game: GameTable,
+  botId: string,
+): { actionType: 'CHECK' | 'CALL' | 'FOLD'; amount?: number; reason: string } | null {
+  if (game.state.currentTurn !== botId || game.state.handRuntimePhase === 'HAND_COMPLETE') {
+    return null
+  }
+
+  const bot = game.state.players.find((p) => p.id === botId)
+  if (!bot || bot.isActive === false) return null
+
+  const callAmount = game.calculateCallAmount(botId)
+  if (callAmount <= 0) {
+    return { actionType: 'CHECK', reason: 'fallback: free check after bot action failure' }
+  }
+  if (bot.chips > 0) {
+    return {
+      actionType: 'CALL',
+      amount: callAmount,
+      reason: 'fallback: call all-in/call after bot action failure',
+    }
+  }
+  return { actionType: 'FOLD', reason: 'fallback: fold after bot action failure' }
+}
+
 /** Diffuse l’état courant à toute la room (même logique que la gateway). */
 export async function broadcastPracticeTableState(
   io: Server,
@@ -186,9 +225,43 @@ async function runPracticeBotTurnsChainBody(
         msg: 'practice_bot_action_failed',
         gameId,
         turn,
-        detail: err,
+        detail: serializeError(err),
       })
-      break
+
+      const fallbackGame = await activeGames.get(gameId)
+      if (!fallbackGame || fallbackGame instanceof CashGameController) break
+
+      const fallback = buildFallbackBotAction(fallbackGame as GameTable, turn)
+      if (!fallback) break
+
+      rootLogger.warn({
+        msg: 'practice_bot_action_fallback',
+        gameId,
+        turn,
+        actionType: fallback.actionType,
+        amount: fallback.amount,
+        reason: fallback.reason,
+      })
+
+      try {
+        await applyPokerAction({
+          gameId,
+          playerId: turn,
+          actionType: fallback.actionType,
+          amount: fallback.amount,
+          actionId: `bot-fallback-${randomUUID()}`,
+          handId: fallbackGame.state.handId,
+          expectedStreet: fallbackGame.state.phase,
+        })
+      } catch (fallbackErr) {
+        rootLogger.error({
+          msg: 'practice_bot_action_fallback_failed',
+          gameId,
+          turn,
+          detail: serializeError(fallbackErr),
+        })
+        break
+      }
     }
 
     const fresh = await activeGames.get(gameId)

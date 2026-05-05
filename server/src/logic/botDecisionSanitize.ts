@@ -25,35 +25,56 @@ export function sanitizeBotDecision(
     if (callAmount <= 0) {
       return { action: 'CHECK' as const, reasoning: 'sanitized: check instead of useless call' }
     }
-    if (chips < callAmount) {
+    if (chips <= 0) {
       return { action: 'FOLD' as const, reasoning: 'sanitized: fold instead of impossible call' }
     }
     return { action: 'CALL' as const, amount: callAmount, reasoning: decision.reasoning }
   }
 
   if (decision.action === 'RAISE') {
-    const proposed = typeof decision.amount === 'number' ? Math.floor(decision.amount) : 0
+    const proposed =
+      typeof decision.amount === 'number' && Number.isFinite(decision.amount)
+        ? Math.floor(decision.amount)
+        : 0
 
-    if (callAmount > chips) {
-      return { action: 'FOLD' as const, reasoning: 'sanitized: fold instead of impossible raise' }
+    if (chips <= 0) {
+      return callAmount > 0
+        ? { action: 'FOLD' as const, reasoning: 'sanitized: fold instead of impossible raise' }
+        : { action: 'CHECK' as const, reasoning: 'sanitized: check instead of impossible raise' }
     }
 
-    if (proposed < minRaise) {
-      if (minRaise <= chips) {
-        return { action: 'RAISE' as const, amount: minRaise, reasoning: 'sanitized: clamped to minRaise' }
+    const maxRaiseAfterCall = Math.max(0, chips - callAmount)
+
+    if (maxRaiseAfterCall <= 0) {
+      return callAmount > 0
+        ? { action: 'CALL' as const, amount: callAmount, reasoning: 'sanitized: call all-in instead of impossible raise' }
+        : { action: 'CHECK' as const, reasoning: 'sanitized: check instead of impossible raise' }
+    }
+
+    if (proposed <= 0) {
+      if (maxRaiseAfterCall < minRaise) {
+        return { action: 'RAISE' as const, amount: maxRaiseAfterCall, reasoning: 'sanitized: short all-in raise' }
       }
-      if (callAmount === 0) {
-        return { action: 'CHECK' as const, reasoning: 'sanitized: check instead of invalid raise' }
+      return { action: 'RAISE' as const, amount: minRaise, reasoning: 'sanitized: clamped to minRaise' }
+    }
+
+    const boundedRaise = Math.min(proposed, maxRaiseAfterCall)
+
+    if (boundedRaise < minRaise) {
+      return {
+        action: 'RAISE' as const,
+        amount: boundedRaise,
+        reasoning: 'sanitized: capped to short all-in raise',
       }
-      return chips >= callAmount
-        ? { action: 'CALL' as const, amount: callAmount, reasoning: 'sanitized: call instead of invalid raise' }
-        : { action: 'FOLD' as const, reasoning: 'sanitized: fold instead of invalid raise' }
     }
 
     return {
       action: 'RAISE' as const,
-      amount: proposed,
-      reasoning: decision.reasoning,
+      amount: boundedRaise,
+      reasoning:
+        boundedRaise === proposed
+          ? decision.reasoning
+          : 'sanitized: capped raise to available stack',
     }
   }
 
